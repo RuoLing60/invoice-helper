@@ -169,6 +169,11 @@ ipcMain.handle('update:apply', () => {
   return updater.apply();
 });
 
+ipcMain.handle('debug:apply-file', (_event, file) => {
+  if (!process.env.INVOICE_DEBUG_PORT || !updater) return { ok: false };
+  return updater.applyFile(file);
+});
+
 ipcMain.handle('update:open', (_event, page) => {
   if (!updater) return false;
   return updater.openRelease(page);

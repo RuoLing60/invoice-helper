@@ -12,6 +12,7 @@ contextBridge.exposeInMainWorld('invoiceAPI', {
   downloadUpdate: () => ipcRenderer.invoke('update:download'),
   applyUpdate: () => ipcRenderer.invoke('update:apply'),
   openRelease: (page) => ipcRenderer.invoke('update:open', page),
+  debugApplyFile: (file) => ipcRenderer.invoke('debug:apply-file', file),
   onUpdateProgress: (callback) => {
     const handler = (_event, payload) => callback(payload);
     ipcRenderer.on('update:progress', handler);

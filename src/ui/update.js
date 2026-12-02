@@ -35,6 +35,7 @@ export function openUpdateDialog(info) {
   const bar = wrap.querySelector('#u-bar');
   const pct = wrap.querySelector('#u-pct');
   let downloaded = false;
+  let applied = false;
   let busy = false;
   let offProgress = null;
 
@@ -95,11 +96,11 @@ export function openUpdateDialog(info) {
   async function applyNow() {
     const ok = await confirmDialog({
       title: '套用更新',
-      message: '程式會關閉，換成 v' + info.latest + ' 後自動重新開啟。要繼續嗎？',
-      okText: '更新',
+      message: '會把 v' + info.latest + ' 複製到同一個資料夾。之後請關閉本程式，再雙擊新的 exe（資料不會動）。要繼續嗎？',
+      okText: '放到資料夾',
     });
     if (!ok) return;
-    status.textContent = '正在關閉並套用更新…';
+    status.textContent = '正在把新版放到資料夾…';
     mainBtn.disabled = true;
     try {
       if (window.__invoiceApp?.persistNow) await window.__invoiceApp.persistNow();
@@ -108,7 +109,14 @@ export function openUpdateDialog(info) {
         mainBtn.disabled = false;
         status.textContent = r.error;
         toast(r.error);
+        return;
       }
+      applied = true;
+      downloaded = false;
+      mainBtn.disabled = false;
+      mainBtn.textContent = '關閉程式';
+      status.textContent = '新版已放到：' + r.path + '\n請關閉本程式，再雙擊新的 exe。';
+      progress.hidden = true;
     } catch (err) {
       mainBtn.disabled = false;
       status.textContent = '更新失敗：' + (err?.message || err);
@@ -117,6 +125,10 @@ export function openUpdateDialog(info) {
 
   mainBtn.addEventListener('click', () => {
     if (busy) return;
+    if (applied) {
+      window.close();
+      return;
+    }
     if (downloaded) applyNow();
     else startDownload();
   });

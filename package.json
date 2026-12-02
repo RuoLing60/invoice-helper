@@ -1,7 +1,7 @@
 {
   "name": "invoice-helper",
   "productName": "發票小幫手",
-  "version": "1.1.3",
+  "version": "1.1.4",
   "description": "可攜式開發票小幫手（二聯式／三聯式，含醫院與品項記憶）",
   "private": true,
   "type": "module",

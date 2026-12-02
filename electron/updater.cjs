@@ -144,37 +144,19 @@ function createUpdater({ currentVersion, dataDir, getWindow }) {
 
   function apply() {
     if (!pending) return { ok: false, error: '尚未下載更新檔' };
-    const portableDir = process.env.PORTABLE_EXECUTABLE_DIR;
-    const currentExe = process.env.PORTABLE_EXECUTABLE_FILE;
-    if (!portableDir || !currentExe) {
-      return { ok: false, error: '這個版本不是可攜式 exe，無法自動替換；請到 Release 頁面下載。' };
+    const portableDir = process.env.INVOICE_UPDATE_TEST_DIR || process.env.PORTABLE_EXECUTABLE_DIR;
+    if (!portableDir) {
+      return { ok: false, error: '這個版本不是可攜式 exe，無法自動放到資料夾；請到 Release 頁面下載。' };
     }
     const newExe = path.join(portableDir, path.basename(pending.file));
     fs.copyFileSync(pending.file, newExe);
-    const script = path.join(dataDir(), 'updates', 'apply-update.ps1');
-    const log = path.join(dataDir(), 'updates', 'apply-update.log');
-    const ps = [
-      "$ErrorActionPreference = 'SilentlyContinue'",
-      "$new = " + JSON.stringify(newExe),
-      "$old = " + JSON.stringify(currentExe),
-      "$log = " + JSON.stringify(log),
-      '"start " + (Get-Date -Format o) | Out-File -FilePath $log -Encoding utf8 -Append',
-      "while (Get-Process -Id " + process.pid + " -ErrorAction SilentlyContinue) { Start-Sleep -Seconds 1 }",
-      'Start-Sleep -Seconds 2',
-      'Start-Process -FilePath $new',
-      'Start-Sleep -Seconds 3',
-      'Remove-Item -LiteralPath $old -Force',
-      'Remove-Item -LiteralPath $PSCommandPath -Force',
-    ].join('\r\n');
-    fs.writeFileSync(script, '\uFEFF' + ps + '\r\n', 'utf8');
-    const { spawn } = require('node:child_process');
-    spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script], {
-      detached: true,
-      stdio: 'ignore',
-      windowsHide: true,
-    }).unref();
-    setTimeout(() => app.quit(), 700);
-    return { ok: true, version: pending.version };
+    shell.showItemInFolder(newExe);
+    return { ok: true, version: pending.version, path: newExe, manual: true };
+  }
+
+  function applyFile(file) {
+    pending = { version: 'test', file };
+    return apply();
   }
 
   function openRelease(page) {
@@ -183,7 +165,7 @@ function createUpdater({ currentVersion, dataDir, getWindow }) {
     return true;
   }
 
-  return { check, download, apply, openRelease, compareVersions };
+  return { check, download, apply, applyFile, openRelease, compareVersions };
 }
 
 module.exports = { createUpdater, compareVersions };
