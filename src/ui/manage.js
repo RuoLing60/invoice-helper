@@ -18,6 +18,7 @@ export function openManage({ initialTab = 'hospitals', initialNew = null } = {})
     '<div class="modal-head"><h3>資料管理</h3><button class="modal-close" type="button" aria-label="關閉">×</button></div>',
     '<div class="modal-tabs">',
     '<button class="tab-btn" type="button" data-tab="hospitals">醫院與品項</button>',
+    '<button class="tab-btn" type="button" data-tab="price">售價表</button>',
     '<button class="tab-btn" type="button" data-tab="backup">備份與匯入</button>',
     '</div>',
     '<div class="modal-body" id="manage-body"></div>',
@@ -26,7 +27,7 @@ export function openManage({ initialTab = 'hospitals', initialNew = null } = {})
   root.appendChild(wrap);
 
   const body = wrap.querySelector('#manage-body');
-  let tab = initialTab === 'backup' ? 'backup' : 'hospitals';
+  let tab = initialTab === 'backup' ? 'backup' : initialTab === 'price' ? 'price' : 'hospitals';
   let selectedId = null;
   let isNew = Boolean(initialNew);
   let search = '';
@@ -63,6 +64,10 @@ export function openManage({ initialTab = 'hospitals', initialNew = null } = {})
     markTabs();
     if (tab === 'backup') {
       renderBackup();
+      return;
+    }
+    if (tab === 'price') {
+      renderPrice();
       return;
     }
     const store = app.store;
@@ -107,7 +112,7 @@ export function openManage({ initialTab = 'hospitals', initialNew = null } = {})
     html +=
       '<div class="form-grid">' +
       '<div class="full"><label for="m-name">醫院名稱</label><input id="m-name" type="text" value="' + escapeHtml(d.name) + '" placeholder="例如：嘉義長庚"></div>' +
-      '<div class="full"><label for="m-note">備註（可換行，會顯示在編輯區下方當範本）</label><textarea id="m-note" rows="4" placeholder="例如：固定窗口、請款流程、聯絡人…">' + escapeHtml(d.note) + '</textarea></div>' +
+      '<div class="full"><label for="m-note">發票備註（會顯示在編輯區下方當範本）</label><textarea id="m-note" rows="4" placeholder="例如：固定窗口、請款流程、聯絡人…">' + escapeHtml(d.note) + '</textarea></div>' +
       '</div>' +
       '<div class="detail-actions">' +
       '<button class="btn primary" type="button" data-act="save-hospital">' + (isNew ? '新增醫院' : '儲存') + '</button>' +
@@ -312,6 +317,110 @@ export function openManage({ initialTab = 'hospitals', initialNew = null } = {})
     app.persistNow();
     render();
   }
+
+function formatDate(value) {
+  if (!value) return '—';
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return '—';
+  const p = (n) => String(n).padStart(2, '0');
+  return d.getFullYear() + '/' + p(d.getMonth() + 1) + '/' + p(d.getDate());
+}
+
+function renderPrice() {
+  const store = app.store;
+  const hospitals = store.listHospitals();
+  if (!selectedId && hospitals.length) selectedId = hospitals[0].id;
+  const selected = selectedId ? store.getHospital(selectedId) : null;
+  const filtered = search
+    ? hospitals.filter((h) => [h.name, h.note].filter(Boolean).join(' ').toLowerCase().includes(search.toLowerCase()))
+    : hospitals;
+
+  const listHtml = filtered.length
+    ? filtered
+        .map(
+          (h) =>
+            '<div class="hosp-item' + (h.id === selectedId ? ' is-on' : '') + '" data-act="select" data-id="' + h.id + '">' +
+            '<b>' + escapeHtml(h.name || '（未命名）') + '</b></div>',
+        )
+        .join('')
+    : '<div class="combo-empty">沒有符合的醫院</div>';
+
+  let detail = '';
+  if (!selected) {
+    detail = '<div class="combo-empty">先到「醫院與品項」新增醫院。</div>';
+  } else {
+    const items = store.listItems(selected.id);
+    const latest = items.reduce((a, i) => ((i.priceUpdatedAt || '') > a ? i.priceUpdatedAt || '' : a), '');
+    const rows = items.length
+      ? items
+          .map(
+            (it) =>
+              '<tr>' +
+              '<td>' + escapeHtml(it.model || '') + '</td>' +
+              '<td>' + escapeHtml(it.name) + '</td>' +
+              '<td class="num">' + escapeHtml(formatPrice(it.price)) + '</td>' +
+              '<td>' + formatDate(it.priceUpdatedAt) + '</td>' +
+              '<td><input class="price-note-input" data-id="' + it.id + '" value="' + escapeHtml(it.priceNote) + '" placeholder="這個品項的售價備註"></td>' +
+              '</tr>',
+          )
+          .join('')
+      : '<tr><td colspan="5" class="combo-empty">這家醫院還沒有品項。</td></tr>';
+
+    detail =
+      '<h3 style="margin:0 0 4px;font-size:15px;color:#0b2a5b">售價表・' + escapeHtml(selected.name) + '</h3>' +
+      '<div class="price-meta">價格最後更新：' + formatDate(latest) + '</div>' +
+      '<table class="price-table"><colgroup><col style="width:110px"><col><col style="width:100px"><col style="width:90px"><col style="width:180px"></colgroup>' +
+      '<thead><tr><th>商品型號</th><th>品名</th><th>含稅價格</th><th>更新日期</th><th>售價表備註</th></tr></thead>' +
+      '<tbody>' + rows + '</tbody></table>' +
+      '<div class="price-notes">' +
+      '<div><label for="p-price-note">售價表備註</label><textarea id="p-price-note" rows="3" placeholder="這家醫院售價表的備註">' + escapeHtml(selected.priceNote) + '</textarea></div>' +
+      '<div class="invoice-ref"><b>發票備註</b><div>' + (escapeHtml(selected.note) || '（沒有發票備註）') + '</div></div>' +
+      '</div>';
+  }
+
+  body.innerHTML =
+    '<div class="manage-split">' +
+    '<div class="hosp-list-pane">' +
+    '<div class="hosp-search"><input id="p-search" type="text" placeholder="搜尋醫院" value="' + escapeHtml(search) + '"></div>' +
+    '<div class="hosp-list" id="p-list">' + listHtml + '</div>' +
+    '</div>' +
+    '<div class="hosp-detail price-detail">' + detail + '</div>' +
+    '</div>';
+
+  bindPrice(selected);
+}
+
+function bindPrice(selected) {
+  const searchInput = $('p-search');
+  if (searchInput) {
+    searchInput.addEventListener('input', () => {
+      search = searchInput.value;
+      const q = search.trim().toLowerCase();
+      $('p-list').querySelectorAll('.hosp-item').forEach((node) => {
+        node.style.display = !q || node.textContent.toLowerCase().includes(q) ? '' : 'none';
+      });
+    });
+  }
+  body.querySelectorAll('[data-act="select"]').forEach((node) => {
+    node.addEventListener('click', () => {
+      selectedId = node.dataset.id;
+      render();
+    });
+  });
+  body.querySelectorAll('.price-note-input').forEach((input) => {
+    input.addEventListener('change', () => {
+      app.store.setItemPriceNote(input.dataset.id, input.value);
+      app.persistNow();
+    });
+  });
+  const note = $('p-price-note');
+  if (note && selected) {
+    note.addEventListener('change', () => {
+      app.store.setHospitalPriceNote(selected.id, note.value);
+      app.persistNow();
+    });
+  }
+}
 
   async function renderBackup() {
     const store = app.store;

@@ -1,7 +1,7 @@
 // SQLite 資料層（sql.js 在瀏覽器與 Electron 都能跑）
 import { round2 } from './format.js';
 
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 const nowIso = () => new Date().toISOString();
 
@@ -37,6 +37,7 @@ function mapHospital(row) {
     id: row.id,
     name: row.name || row.short_name || row.title || '',
     note: row.note || '',
+    priceNote: row.price_note || '',
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     lastUsedAt: row.last_used_at || '',
@@ -52,6 +53,8 @@ function mapItem(row) {
     model: row.model || '',
     name: row.name,
     price: row.price,
+    priceNote: row.price_note || '',
+    priceUpdatedAt: row.price_updated_at || row.updated_at || '',
     lastQty: 1,
     useCount: row.use_count,
     createdAt: row.created_at,
@@ -116,6 +119,22 @@ function migrate(db) {
     db.run("UPDATE items SET price_mode = 'incl'");
     db.run('PRAGMA user_version = 2');
   }
+
+  if (version < 3) {
+    const hospitalCols = all(db, 'PRAGMA table_info(hospitals)').map((c) => c.name);
+    if (!hospitalCols.includes('price_note')) {
+      db.run("ALTER TABLE hospitals ADD COLUMN price_note TEXT NOT NULL DEFAULT ''");
+    }
+    const itemCols = all(db, 'PRAGMA table_info(items)').map((c) => c.name);
+    if (!itemCols.includes('price_note')) {
+      db.run("ALTER TABLE items ADD COLUMN price_note TEXT NOT NULL DEFAULT ''");
+    }
+    if (!itemCols.includes('price_updated_at')) {
+      db.run('ALTER TABLE items ADD COLUMN price_updated_at TEXT');
+    }
+    db.run("UPDATE items SET price_updated_at = updated_at WHERE price_updated_at IS NULL OR price_updated_at = ''");
+    db.run('PRAGMA user_version = 3');
+  }
 }
 
 export class Store {
@@ -150,8 +169,8 @@ export class Store {
     const ts = nowIso();
     const name = str(data.name, 80);
     this.db.run(
-      `INSERT INTO hospitals (id, short_name, title, tax_id, address, phone, note, name, created_at, updated_at, last_used_at)
-       VALUES (?, ?, '', '', '', '', ?, ?, ?, ?, ?)`,
+      `INSERT INTO hospitals (id, short_name, title, tax_id, address, phone, note, name, price_note, created_at, updated_at, last_used_at)
+       VALUES (?, ?, '', '', '', '', ?, ?, '', ?, ?, ?)`,
       [id, name, str(data.note, 2000), name, ts, ts, ts],
     );
     return this.getHospital(id);
@@ -165,6 +184,11 @@ export class Store {
       `UPDATE hospitals SET name = ?, short_name = ?, note = ?, updated_at = ? WHERE id = ?`,
       [name, name, str(data.note, 2000), nowIso(), id],
     );
+    return this.getHospital(id);
+  }
+
+  setHospitalPriceNote(id, note) {
+    this.db.run('UPDATE hospitals SET price_note = ? WHERE id = ?', [str(note, 4000), id]);
     return this.getHospital(id);
   }
 
@@ -209,9 +233,9 @@ export class Store {
     const id = 'i_' + crypto.randomUUID();
     const ts = nowIso();
     this.db.run(
-      `INSERT INTO items (id, hospital_id, model, name, price, price_mode, last_qty, use_count, created_at, updated_at, last_used_at)
-       VALUES (?, ?, ?, ?, ?, 'incl', 1, 1, ?, ?, ?)`,
-      [id, data.hospitalId, str(data.model, 40), str(data.name, 120), money(data.price), ts, ts, ts],
+      `INSERT INTO items (id, hospital_id, model, name, price, price_mode, last_qty, use_count, price_note, price_updated_at, created_at, updated_at, last_used_at)
+       VALUES (?, ?, ?, ?, ?, 'incl', 1, 1, '', ?, ?, ?, ?)`,
+      [id, data.hospitalId, str(data.model, 40), str(data.name, 120), money(data.price), ts, ts, ts, ts],
     );
     return this.getItem(id);
   }
@@ -220,18 +244,27 @@ export class Store {
     const exists = this.getItem(id);
     if (!exists) return null;
     const ts = nowIso();
+    const nextPrice = money(data.price ?? exists.price);
+    const priceChanged = nextPrice !== Number(exists.price);
     this.db.run(
-      `UPDATE items SET model = ?, name = ?, price = ?, price_mode = 'incl', last_qty = 1, use_count = use_count + 1, updated_at = ?, last_used_at = ?
+      `UPDATE items SET model = ?, name = ?, price = ?, price_mode = 'incl', last_qty = 1, use_count = use_count + 1, price_note = ?, price_updated_at = ?, updated_at = ?, last_used_at = ?
        WHERE id = ?`,
       [
         str(data.model ?? exists.model, 40),
         str(data.name ?? exists.name, 120),
-        money(data.price ?? exists.price),
+        nextPrice,
+        str(data.priceNote ?? exists.priceNote, 1000),
+        priceChanged ? ts : exists.priceUpdatedAt || ts,
         ts,
         ts,
         id,
       ],
     );
+    return this.getItem(id);
+  }
+
+  setItemPriceNote(id, note) {
+    this.db.run('UPDATE items SET price_note = ? WHERE id = ?', [str(note, 1000), id]);
     return this.getItem(id);
   }
 

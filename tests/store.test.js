@@ -73,3 +73,28 @@ test('搜尋：醫院名稱、品項型號', () => {
   ];
   assert.equal(rankItems(items, 'ASH')[0].model, 'ASH4250-01');
 });
+test('只有價格變動會更新價格日期，名稱變動不會', async () => {
+  const store = openStore(SQL, null);
+  const h = store.createHospital({ name: 'D 醫院', note: '' });
+  const item = store.saveItem({ hospitalId: h.id, model: 'A-1', name: 'A', price: 100 });
+  const first = item.priceUpdatedAt;
+  await new Promise((r) => setTimeout(r, 8));
+  const renamed = store.updateItem(item.id, { model: 'A-1', name: 'A2', price: 100 });
+  assert.equal(renamed.priceUpdatedAt, first);
+  await new Promise((r) => setTimeout(r, 8));
+  const repriced = store.updateItem(item.id, { model: 'A-1', name: 'A2', price: 200 });
+  assert.notEqual(repriced.priceUpdatedAt, first);
+  store.close();
+});
+
+test('售價表備註可以儲存（醫院與品項）', () => {
+  const store = openStore(SQL, null);
+  const h = store.createHospital({ name: 'E 醫院', note: '發票備註' });
+  const item = store.saveItem({ hospitalId: h.id, model: 'E-1', name: 'E', price: 50 });
+  store.setHospitalPriceNote(h.id, '售價表醫院備註');
+  store.setItemPriceNote(item.id, '品項售價備註');
+  assert.equal(store.getHospital(h.id).priceNote, '售價表醫院備註');
+  assert.equal(store.getItem(item.id).priceNote, '品項售價備註');
+  assert.equal(store.getHospital(h.id).note, '發票備註');
+  store.close();
+});

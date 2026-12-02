@@ -273,3 +273,16 @@ input[type="text"]::placeholder { color: #9aa8bd; }
 }
 .tax-input:focus { border-color: var(--blue-2); box-shadow: 0 0 0 3px rgba(47, 107, 255, .12); outline: none; }
 .tax-reset { border: 0; background: #eef2f9; color: var(--blue); border-radius: 6px; font-size: 11px; padding: 4px 7px; }
+.price-meta { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+.price-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 12.5px; }
+.price-table th, .price-table td { border-bottom: 1px solid var(--line); padding: 8px 6px; text-align: left; vertical-align: middle; }
+.price-table th { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+.price-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.price-table .price-note-input { width: 100%; height: 32px; font-size: 12px; }
+.price-notes { margin-top: 16px; display: flex; flex-direction: column; gap: 12px; }
+.price-notes label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+.price-notes textarea { width: 100%; border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; font-family: inherit; font-size: 12.5px; line-height: 1.55; resize: vertical; outline: none; }
+.price-notes textarea:focus { border-color: var(--blue-2); box-shadow: 0 0 0 3px rgba(47, 107, 255, .12); }
+.invoice-ref { background: #f5f8fd; border: 1px dashed #cfd9e8; border-radius: 9px; padding: 10px 12px; }
+.invoice-ref b { display: block; font-size: 11.5px; color: #52678a; margin-bottom: 4px; }
+.invoice-ref div { font-size: 12px; color: #44546c; white-space: pre-wrap; line-height: 1.55; }
