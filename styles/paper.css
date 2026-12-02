@@ -1,120 +1,146 @@
-/* 發票示意圖：以 900px 固定版面設計，必要時由 JS 縮放 */
+/* 發票示意圖：依照紙本掃描的實際位置與線條 */
 .paper {
-  width: 900px;
-  margin: 0 auto;
+  position: relative;
   background: #fff;
   border: 1px solid #cfd7e4;
   box-shadow: 0 10px 30px rgba(13, 28, 55, 0.10);
-  padding: 26px 40px 14px;
   color: #111;
   font-family: "Microsoft JhengHei", "Noto Sans TC", sans-serif;
-  position: relative;
+  padding-bottom: 14px;
+  margin: 0 auto;
   transform-origin: top left;
 }
+.paper--2 { width: 809px; }
+.paper--3 { width: 806px; padding-bottom: 38px; }
 .paper * { box-sizing: border-box; }
 
-.pp-head { position: relative; text-align: center; }
-.pp-serial {
-  position: absolute; left: 4px; top: 8px;
-  font-size: 27px; font-weight: 800; letter-spacing: .02em; color: #111;
-}
-.pp-titles { padding: 0 60px; }
+.pp-head { position: relative; }
+.paper--2 .pp-head { height: 193px; }
+.paper--3 .pp-head { height: 200px; }
+
+.pp-serial { position: absolute; left: 38px; top: 45px; font-size: 24px; font-weight: 800; letter-spacing: .02em; }
+.paper--3 .pp-serial { left: 42px; }
+
 .pp-title {
+  position: absolute; left: 0; right: 0; top: 40px; text-align: center;
   font-family: "MingLiU", "PMingLiU", "Songti SC", serif;
-  font-size: 30px; font-weight: 800; letter-spacing: .26em;
-  color: #111; line-height: 1.2;
+  font-size: 28px; font-weight: 800; letter-spacing: .32em; line-height: 1.2;
 }
-.pp-period { margin-top: 10px; font-size: 16px; font-weight: 600; letter-spacing: .06em; }
-.pp-date { margin-top: 5px; font-size: 15px; font-weight: 600; letter-spacing: .04em; }
+.paper--3 .pp-title { top: 38px; }
+
+.pp-period { position: absolute; left: 0; right: 0; top: 90px; text-align: center; font-size: 15px; font-weight: 700; letter-spacing: .04em; }
+.pp-date { position: absolute; left: 0; right: 0; top: 115px; text-align: center; font-size: 14px; font-weight: 700; letter-spacing: .02em; }
+.paper--3 .pp-date { left: 360px; right: auto; top: 148px; text-align: left; }
+
 .pp-blue { color: #1d4ed8; }
-.pp-hand {
-  font-family: "DFKai-SB", "標楷體", "KaiTi", "BiauKai", serif;
-  color: #1d4ed8;
+
+.pp-buyer { position: absolute; left: 38px; top: 145px; font-size: 13px; font-weight: 700; letter-spacing: .14em; }
+.paper--3 .pp-buyer { left: 42px; top: 126px; }
+
+.pp-addr {
+  position: absolute; left: 38px; right: 38px; top: 167px;
+  display: flex; align-items: center; gap: 8px;
+  font-size: 13px; font-weight: 700; letter-spacing: .16em;
 }
+.paper--3 .pp-addr { left: 42px; right: 42px; top: 174px; }
+.pp-addr-guide {
+  flex: 1; display: flex; align-items: center; justify-content: space-between;
+  font-size: 10px; font-weight: 500; letter-spacing: 0; color: #222;
+}
+.pp-addr-guide .stack { font-size: 7.5px; line-height: 1.05; text-align: center; letter-spacing: 0; }
 
-.pp-buyer { margin-top: 18px; font-size: 15px; font-weight: 700; letter-spacing: .18em; }
-.pp-buyer .pp-hand { letter-spacing: 0; font-weight: 600; font-size: 19px; }
-.paper--2 .pp-buyer { margin-top: 14px; }
-
-.pp-addr { margin-top: 9px; font-size: 13px; font-weight: 700; letter-spacing: .14em; display: flex; align-items: center; gap: 8px; }
-.pp-addr-guide { flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 4px; font-weight: 500; letter-spacing: 0; font-size: 10.5px; color: #222; }
-.pp-addr-guide .stack { display: inline-block; font-size: 8px; line-height: 1.05; text-align: center; letter-spacing: 0; }
-.pp-optional { margin-left: auto; color: #1d4ed8; font-size: 12px; font-weight: 600; letter-spacing: 0; white-space: nowrap; }
-
-.pp-meta { margin-top: 12px; }
-.pp-line { display: flex; align-items: flex-end; gap: 8px; font-size: 14px; font-weight: 700; letter-spacing: .12em; }
-.pp-line + .pp-line { margin-top: 7px; }
-.pp-line .pp-fixed { flex: none; width: 82px; }
-.pp-line .pp-hand { font-size: 18px; letter-spacing: 0; font-weight: 600; }
-.pp-taxboxes { display: inline-flex; gap: 0; border: 1.3px solid #111; height: 28px; }
-.pp-taxboxes .box { width: 24px; border-right: 1.3px solid #111; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 600; }
+.pp-taxline {
+  position: absolute; left: 42px; top: 148px;
+  display: flex; align-items: center; gap: 6px;
+  font-size: 12px; font-weight: 700; letter-spacing: .12em;
+}
+.pp-taxboxes { display: inline-flex; border: 1px solid #111; height: 24px; }
+.pp-taxboxes .box { width: 24px; border-right: 1px solid #111; }
 .pp-taxboxes .box:last-child { border-right: 0; }
-.pp-taxboxes .box.ph { color: #6f8fdd; font-size: 12px; letter-spacing: 0; }
-.pp-date-right { margin-left: auto; font-size: 14px; font-weight: 700; letter-spacing: .04em; }
 
-.pp-table { width: 100%; border-collapse: collapse; table-layout: fixed; margin-top: 9px; border: 1.8px solid #111; }
-.pp-table th, .pp-table td { border: 1.3px solid #111; padding: 0 4px; font-weight: 700; font-size: 13px; }
-.pp-table th { height: 27px; text-align: center; letter-spacing: .35em; font-size: 13.5px; }
-.pp-table tbody tr { height: 27px; }
-.pp-table td.pp-name { text-align: left; padding-left: 8px; letter-spacing: 0; }
-.pp-table td.pp-num { text-align: center; font-variant-numeric: tabular-nums; }
-.pp-table td.pp-num.pp-hand { font-size: 16px; }
-.pp-table td.pp-blank { color: transparent; }
-
-.pp-sumlabel { text-align: center; letter-spacing: .55em; font-size: 13.5px; }
-.pp-total .pp-num { text-align: center; font-size: 17px; }
-
-.pp-upper { padding: 0 !important; }
-.pp-upper-in { display: flex; align-items: stretch; height: 48px; }
-.pp-upper-label {
-  flex: none; width: 98px; border-right: 1.3px solid #111; padding: 4px 3px;
-  font-size: 9.5px; font-weight: 700; line-height: 1.2; display: flex; flex-direction: column;
-  align-items: center; justify-content: center; letter-spacing: .02em;
+.pp-table {
+  width: 706px; margin-left: 36px;
+  border-collapse: collapse; table-layout: fixed;
+  border: 2px solid #111; background: #fff;
 }
-.pp-upper-label small { font-size: 8px; font-weight: 600; }
-.pp-upper-cells { flex: 1; display: grid; grid-template-columns: repeat(9, 1fr); }
-.pp-cell { border-right: 1.3px solid #111; position: relative; display: flex; align-items: center; justify-content: center; }
-.pp-cell:last-child { border-right: 0; }
-.pp-cell .u { position: absolute; top: 4px; left: 0; right: 0; text-align: center; font-size: 9px; font-weight: 600; color: #111; }
-.pp-cell .v { padding-top: 16px; font-family: "DFKai-SB", "標楷體", serif; color: #1d4ed8; font-size: 18px; font-weight: 600; line-height: 1; }
+.paper--3 .pp-table { margin-left: 42px; }
+.pp-table th, .pp-table td {
+  border: 1px solid #111; padding: 0 3px;
+  font-size: 13px; font-weight: 700; vertical-align: middle;
+}
+.pp-table th { height: 22px; text-align: center; letter-spacing: .35em; font-size: 13px; }
+.pp-table td { height: 22px; }
+.pp-name { text-align: left; padding-left: 5px !important; font-family: "DFKai-SB", "標楷體", "KaiTi", serif; color: #1d4ed8; font-size: 14px; font-weight: 600; }
+.pp-num { text-align: center; font-family: "DFKai-SB", "標楷體", "KaiTi", serif; color: #1d4ed8; font-size: 15px; font-weight: 600; }
 
+.pp-sumlabel { text-align: center; letter-spacing: .5em; font-size: 13px; }
+.pp-total td { height: 23px; }
+.pp-total-num { font-size: 16px; }
+
+/* 大寫：整列一個大格，9 個單位平均分布，沒有格線 */
+.pp-upper-row td { height: 26px; }
+.paper--3 .pp-upper-row td { height: 28px; }
+.pp-upper { padding: 0 !important; position: relative; }
+.pp-upper-label {
+  position: absolute; left: 0; top: 0; bottom: 0; width: 85px;
+  border-right: 1px solid #111;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  font-size: 8px; font-weight: 700; line-height: 1.15; text-align: center; letter-spacing: 0;
+}
+.paper--3 .pp-upper-label { width: 86px; }
+.pp-upper-label small { font-size: 7px; font-weight: 600; }
+.pp-upper-units { position: absolute; left: 85px; right: 0; top: 0; bottom: 0; display: flex; }
+.paper--3 .pp-upper-units { left: 86px; }
+.pp-unit { flex: 1; display: flex; align-items: center; justify-content: center; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.pp-unit b { color: #1d4ed8; font-family: "DFKai-SB", "標楷體", serif; font-size: 14px; font-weight: 600; margin-right: 1px; }
+.pp-unit i { font-style: normal; }
+
+/* 營業稅 */
 .pp-taxcell { padding: 0 !important; }
 .pp-tax2, .pp-tax3 { width: 100%; height: 100%; border-collapse: collapse; table-layout: fixed; }
-.pp-tax2 td, .pp-tax3 td { border-top: 0; border-bottom: 0; border-right: 0; border-left: 1.3px solid #111; height: 100%; text-align: center; font-size: 12.5px; font-weight: 700; letter-spacing: .2em; padding: 0 2px; }
+.pp-tax2 td, .pp-tax3 td {
+  border: 0; border-left: 1px solid #111;
+  text-align: center; font-size: 12px; font-weight: 700;
+  padding: 0; vertical-align: middle;
+}
 .pp-tax2 td:first-child, .pp-tax3 td:first-child { border-left: 0; }
-.pp-tax2 .lbl { width: 27%; letter-spacing: .5em; }
-.pp-tax2 .tick { width: 14%; color: #1d4ed8; font-size: 17px; letter-spacing: 0; }
-.pp-tax3 .lbl { width: 24%; letter-spacing: .4em; font-size: 13.5px; }
-.pp-tax3 tr { height: 23px; }
-.pp-tax3 .tick { color: #1d4ed8; font-size: 18px; letter-spacing: 0; }
+.pp-tax2 .pp-tax-label { width: 33.2%; letter-spacing: .5em; }
+.pp-tax2 td:nth-child(2) { width: 11.3%; }
+.pp-tax2 td:nth-child(3) { width: 11.1%; }
+.pp-tax2 td:nth-child(4) { width: 22.1%; }
+.pp-tax2 td:nth-child(5) { width: 22.3%; }
+.pp-tick { color: #1d4ed8; font-size: 15px; }
+.pp-tax-row2 td { height: 24px; }
+.pp-tax-row3 td { height: 46px; }
+.pp-tax3 .pp-tax-label { width: 117px; letter-spacing: .4em; font-size: 12.5px; }
+.pp-tax3 tr:first-child td { height: 23px; }
+.pp-tax3 tr:last-child td { height: 23px; }
+.pp-tax3 td:nth-child(2) { width: 80px; }
+.pp-tax3 td:nth-child(3) { width: 78px; }
+.pp-tax3 td:nth-child(4) { width: 78px; }
+.pp-tax-amount {
+  text-align: right; padding-right: 8px !important;
+  font-family: "DFKai-SB", "標楷體", serif; color: #1d4ed8; font-size: 15px; font-weight: 600;
+}
+.paper--3 .pp-sales td { height: 22px; }
 
-.pp-row-tax { height: 34px; }
-.paper--3 .pp-row-tax { height: 46px; }
-
-.pp-note { position: relative; padding: 0 !important; overflow: hidden; vertical-align: top; }
-.pp-note-label {
-  position: absolute; left: 0; right: 0; top: 30%; height: 26px; line-height: 26px;
-  text-align: center; font-size: 11.5px; font-weight: 700; letter-spacing: .04em;
-  border-top: 1.3px solid #111; border-bottom: 1.3px solid #111; background: #fff;
+.pp-note { position: relative; padding: 0 !important; vertical-align: top; }
+.pp-note-band {
+  position: absolute; left: 0; right: 0; top: 45px; height: 22px; line-height: 21px;
+  text-align: center; font-size: 11px; font-weight: 700; letter-spacing: .02em;
+  border-top: 1px solid #111; border-bottom: 1px solid #111; background: #fff;
 }
 .pp-stamp {
-  position: absolute; left: 0; right: 0; top: calc(30% + 26px); bottom: 0;
+  position: absolute; left: 0; right: 0; top: 67px; bottom: 0;
   display: flex; align-items: center; justify-content: center; text-align: center;
   font-family: "DFKai-SB", "標楷體", "KaiTi", serif; color: #1d4ed8;
-  font-size: 33px; font-weight: 700; letter-spacing: .16em; line-height: 1.55;
+  font-size: 38px; font-weight: 700; letter-spacing: .14em; line-height: 1.5;
 }
 
-.pp-foot { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: 8px; }
-.pp-note-text { font-size: 10.5px; letter-spacing: .01em; }
-.pp-copy { font-size: 12.5px; font-weight: 700; letter-spacing: .18em; white-space: nowrap; }
-
-.paper--3 { padding-top: 24px; }
-.paper--3 .pp-titles { padding-top: 2px; }
-.paper--3 .pp-meta { margin-top: 10px; }
-.paper--3 .pp-table { margin-top: 8px; }
-.pp-placeholder { color: #6f8fdd !important; font-size: 15px; letter-spacing: .24em; }
-.pp-taxboxes { position: relative; }
-.pp-id-ph {
-  position: absolute; left: 5px; top: 0; bottom: 0; display: flex; align-items: center;
-  font-size: 11px; color: #6f8fdd; letter-spacing: .45em; pointer-events: none;
+.pp-foot {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+  margin: 9px 38px 0 36px; font-size: 9px;
 }
+.paper--3 .pp-foot { margin-left: 42px; margin-right: 42px; }
+.pp-note-text { font-size: 9px; letter-spacing: .01em; }
+.pp-copy { font-size: 11px; font-weight: 700; letter-spacing: .15em; white-space: nowrap; }

@@ -1,8 +1,7 @@
 // SQLite 資料層（sql.js 在瀏覽器與 Electron 都能跑）
-import { normalizeTaxId } from './tax-id.js';
 import { round2 } from './format.js';
 
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 const nowIso = () => new Date().toISOString();
 
@@ -32,26 +31,12 @@ function money(v) {
   return round2(n);
 }
 
-function qty(v) {
-  const n = Number(v);
-  if (!Number.isFinite(n) || n <= 0) return 1;
-  return Math.round(n * 100) / 100;
-}
-
-function mode(v) {
-  return v === 'incl' ? 'incl' : 'excl';
-}
-
 function mapHospital(row) {
   if (!row) return null;
   return {
     id: row.id,
-    shortName: row.short_name,
-    title: row.title,
-    taxId: row.tax_id,
-    address: row.address,
-    phone: row.phone,
-    note: row.note,
+    name: row.name || row.short_name || row.title || '',
+    note: row.note || '',
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     lastUsedAt: row.last_used_at || '',
@@ -64,10 +49,10 @@ function mapItem(row) {
   return {
     id: row.id,
     hospitalId: row.hospital_id,
+    model: row.model || '',
     name: row.name,
     price: row.price,
-    priceMode: row.price_mode,
-    lastQty: row.last_qty,
+    lastQty: 1,
     useCount: row.use_count,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -88,6 +73,7 @@ export function openStore(SQL, bytes) {
 
 function migrate(db) {
   const version = Number(one(db, 'PRAGMA user_version')?.user_version ?? 0);
+
   if (version < 1) {
     db.run(`CREATE TABLE IF NOT EXISTS hospitals (
       id TEXT PRIMARY KEY,
@@ -115,6 +101,20 @@ function migrate(db) {
     )`);
     db.run('CREATE INDEX IF NOT EXISTS idx_items_hospital ON items(hospital_id, name)');
     db.run('PRAGMA user_version = 1');
+  }
+
+  if (version < 2) {
+    const hospitalCols = all(db, 'PRAGMA table_info(hospitals)').map((c) => c.name);
+    if (!hospitalCols.includes('name')) {
+      db.run("ALTER TABLE hospitals ADD COLUMN name TEXT NOT NULL DEFAULT ''");
+      db.run("UPDATE hospitals SET name = CASE WHEN TRIM(short_name) <> '' THEN short_name ELSE title END WHERE TRIM(name) = ''");
+    }
+    const itemCols = all(db, 'PRAGMA table_info(items)').map((c) => c.name);
+    if (!itemCols.includes('model')) {
+      db.run("ALTER TABLE items ADD COLUMN model TEXT NOT NULL DEFAULT ''");
+    }
+    db.run("UPDATE items SET price_mode = 'incl'");
+    db.run('PRAGMA user_version = 2');
   }
 }
 
@@ -148,21 +148,11 @@ export class Store {
   createHospital(data) {
     const id = 'h_' + crypto.randomUUID();
     const ts = nowIso();
+    const name = str(data.name, 80);
     this.db.run(
-      `INSERT INTO hospitals (id, short_name, title, tax_id, address, phone, note, created_at, updated_at, last_used_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        id,
-        str(data.shortName, 60),
-        str(data.title, 120),
-        normalizeTaxId(data.taxId),
-        str(data.address, 200),
-        str(data.phone, 40),
-        str(data.note, 300),
-        ts,
-        ts,
-        ts,
-      ],
+      `INSERT INTO hospitals (id, short_name, title, tax_id, address, phone, note, name, created_at, updated_at, last_used_at)
+       VALUES (?, ?, '', '', '', '', ?, ?, ?, ?, ?)`,
+      [id, name, str(data.note, 2000), name, ts, ts, ts],
     );
     return this.getHospital(id);
   }
@@ -170,19 +160,10 @@ export class Store {
   updateHospital(id, data) {
     const exists = this.getHospital(id);
     if (!exists) return null;
+    const name = str(data.name, 80);
     this.db.run(
-      `UPDATE hospitals SET short_name = ?, title = ?, tax_id = ?, address = ?, phone = ?, note = ?, updated_at = ?
-       WHERE id = ?`,
-      [
-        str(data.shortName, 60),
-        str(data.title, 120),
-        normalizeTaxId(data.taxId),
-        str(data.address, 200),
-        str(data.phone, 40),
-        str(data.note, 300),
-        nowIso(),
-        id,
-      ],
+      `UPDATE hospitals SET name = ?, short_name = ?, note = ?, updated_at = ? WHERE id = ?`,
+      [name, name, str(data.note, 2000), nowIso(), id],
     );
     return this.getHospital(id);
   }
@@ -201,7 +182,7 @@ export class Store {
     const rows = all(
       this.db,
       `SELECT * FROM items WHERE hospital_id = ?
-       ORDER BY COALESCE(last_used_at, '') DESC, use_count DESC, name COLLATE NOCASE`,
+       ORDER BY CASE WHEN TRIM(model) = '' THEN 1 ELSE 0 END, model COLLATE NOCASE, name COLLATE NOCASE`,
       [hospitalId],
     );
     return rows.map(mapItem);
@@ -211,30 +192,26 @@ export class Store {
     return mapItem(one(this.db, 'SELECT * FROM items WHERE id = ?', [id]));
   }
 
-  findItemByName(hospitalId, name) {
+  findItem(hospitalId, model, name) {
+    const m = str(model, 40);
     const n = str(name, 120);
     if (!n) return null;
-    return mapItem(one(this.db, 'SELECT * FROM items WHERE hospital_id = ? AND name = ? COLLATE NOCASE', [hospitalId, n]));
+    return mapItem(
+      one(this.db, 'SELECT * FROM items WHERE hospital_id = ? AND model = ? COLLATE NOCASE AND name = ? COLLATE NOCASE', [
+        hospitalId,
+        m,
+        n,
+      ]),
+    );
   }
 
   createItem(data) {
     const id = 'i_' + crypto.randomUUID();
     const ts = nowIso();
     this.db.run(
-      `INSERT INTO items (id, hospital_id, name, price, price_mode, last_qty, use_count, created_at, updated_at, last_used_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        id,
-        data.hospitalId,
-        str(data.name, 120),
-        money(data.price),
-        mode(data.priceMode),
-        qty(data.lastQty),
-        1,
-        ts,
-        ts,
-        ts,
-      ],
+      `INSERT INTO items (id, hospital_id, model, name, price, price_mode, last_qty, use_count, created_at, updated_at, last_used_at)
+       VALUES (?, ?, ?, ?, ?, 'incl', 1, 1, ?, ?, ?)`,
+      [id, data.hospitalId, str(data.model, 40), str(data.name, 120), money(data.price), ts, ts, ts],
     );
     return this.getItem(id);
   }
@@ -244,13 +221,12 @@ export class Store {
     if (!exists) return null;
     const ts = nowIso();
     this.db.run(
-      `UPDATE items SET name = ?, price = ?, price_mode = ?, last_qty = ?, use_count = use_count + 1, updated_at = ?, last_used_at = ?
+      `UPDATE items SET model = ?, name = ?, price = ?, price_mode = 'incl', last_qty = 1, use_count = use_count + 1, updated_at = ?, last_used_at = ?
        WHERE id = ?`,
       [
+        str(data.model ?? exists.model, 40),
         str(data.name ?? exists.name, 120),
         money(data.price ?? exists.price),
-        mode(data.priceMode ?? exists.priceMode),
-        qty(data.lastQty ?? exists.lastQty),
         ts,
         ts,
         id,
@@ -267,7 +243,7 @@ export class Store {
 
   saveItem(data) {
     if (data.id) return this.updateItem(data.id, data);
-    const existing = this.findItemByName(data.hospitalId, data.name);
+    const existing = this.findItem(data.hospitalId, data.model, data.name);
     if (existing) return this.updateItem(existing.id, data);
     return this.createItem(data);
   }

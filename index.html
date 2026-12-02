@@ -49,38 +49,30 @@
         <p class="hint" id="hospital-hint">打兩個字就會跳出存過的醫院。</p>
       </div>
 
-      <div class="field" id="taxid-field" hidden>
-        <label for="taxid">買方統一編號</label>
-        <input id="taxid" type="text" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="8 位數字">
-        <p class="hint" id="taxid-msg"></p>
-      </div>
-
-      <div class="field">
-        <label for="buyer">買受人（抬頭）</label>
-        <input id="buyer" type="text" autocomplete="off" placeholder="例如：嘉義長庚紀念醫院">
-      </div>
-
       <div class="items">
-        <div class="items-head"><span>品名</span><span class="c">數量</span><span class="c">單價</span><span></span></div>
+        <div class="items-head"><span>商品型號</span><span>品名</span><span class="c">數量</span><span class="c">單價</span><span></span></div>
         <div id="rows" class="rows"></div>
         <button id="add-row" class="btn add" type="button">＋ 再加一項</button>
         <div class="price-mode" id="price-mode" hidden>
-          <label><input type="radio" name="price-mode" value="excl" checked><span>單價是未稅</span></label>
-          <label><input type="radio" name="price-mode" value="incl"><span>單價是含稅</span></label>
+          <label><input type="radio" name="price-mode" value="excl"><span>單價是未稅</span></label>
+          <label><input type="radio" name="price-mode" value="incl" checked><span>單價是含稅</span></label>
         </div>
         <p class="hint" id="price-hint"></p>
-      </div>
-
-      <div class="save-bar" id="save-bar" hidden>
-        <div class="save-text" id="save-text"></div>
-        <div class="save-actions">
-          <button id="save-btn" class="btn primary" type="button">儲存</button>
-          <button id="save-dismiss" class="btn" type="button">不用</button>
-        </div>
+        <p class="hint">品項數量不限；超過發票格數會自動往下延伸。</p>
       </div>
     </section>
 
-    <aside class="card summary" id="summary" aria-live="polite"></aside>
+    <aside class="card summary">
+      <div id="summary" aria-live="polite"></div>
+      <div class="note-block">
+        <label for="invoice-note">備註</label>
+        <textarea id="invoice-note" rows="4" placeholder="這次要註記的事項（可換行）"></textarea>
+        <div class="note-template">
+          <b>醫院備註（範本）</b>
+          <div id="note-template">選醫院後會顯示</div>
+        </div>
+      </div>
+    </aside>
   </div>
 
   <section class="paper-wrap">

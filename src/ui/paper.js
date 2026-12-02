@@ -1,4 +1,4 @@
-// 發票示意圖（二聯式 / 三聯式），版面依使用者提供的紙本樣式
+// 發票示意圖（二聯式／三聯式），版面依使用者提供的紙本樣式
 import { UNITS, uppercaseCells } from '../core/uppercase.js';
 import { formatInt, formatQty, formatPrice } from '../core/format.js';
 
@@ -13,164 +13,175 @@ export function escapeHtml(value) {
 
 function notesCell(rowSpan) {
   return `<td class="pp-note" rowspan="${rowSpan}">
-    <div class="pp-note-label">營業人蓋用統一發票專用章</div>
+    <div class="pp-note-band">營業人蓋用統一發票專用章</div>
     <div class="pp-stamp">記得要蓋<br>發票用章</div>
   </td>`;
 }
 
 function upperRow(total) {
   const cells = uppercaseCells(total) ?? Array(9).fill('');
-  const cellHtml = cells
-    .map((v, i) => `<div class="pp-cell"><span class="u">${UNITS[i]}</span><span class="v">${v}</span></div>`)
+  const body = cells
+    .map((v, i) => `<span class="pp-unit">${v ? '<b>' + v + '</b>' : ''}<i>${UNITS[i]}</i></span>`)
     .join('');
-  return `<tr><td colspan="4" class="pp-upper">
-    <div class="pp-upper-in">
-      <div class="pp-upper-label">總計新台幣<br><small>（中文大寫）</small></div>
-      <div class="pp-upper-cells">${cellHtml}</div>
-    </div>
+  return `<tr class="pp-upper-row"><td colspan="4" class="pp-upper">
+    <div class="pp-upper-label">總計新台幣<br><small>（中文大寫）</small></div>
+    <div class="pp-upper-units">${body}</div>
   </td></tr>`;
 }
 
 function taxRow2() {
-  return `<tr class="pp-row-tax"><td colspan="4" class="pp-taxcell">
+  return `<tr class="pp-tax-row2"><td colspan="4" class="pp-taxcell">
     <table class="pp-tax2"><tr>
-      <td class="lbl">營 業 稅</td><td>應 稅</td><td class="tick">✓</td><td>零 稅 率</td><td>免 稅</td>
+      <td class="pp-tax-label">營 業 稅</td><td>應 稅</td><td class="pp-tick">✓</td><td>零 稅 率</td><td>免 稅</td>
     </tr></table>
   </td></tr>`;
 }
 
 function taxRow3(tax) {
-  return `<tr class="pp-row-tax">
+  return `<tr class="pp-tax-row3">
     <td colspan="3" class="pp-taxcell">
       <table class="pp-tax3">
-        <tr><td rowspan="2" class="lbl">營 業 稅</td><td>應 稅</td><td>零 稅 率</td><td>免 稅</td></tr>
-        <tr><td class="tick">✓</td><td></td><td></td></tr>
+        <tr><td rowspan="2" class="pp-tax-label">營 業 稅</td><td>應 稅</td><td>零 稅 率</td><td>免 稅</td></tr>
+        <tr><td class="pp-tick">✓</td><td></td><td></td></tr>
       </table>
     </td>
-    <td class="pp-num pp-hand">${formatInt(tax)}</td>
+    <td class="pp-tax-amount">${formatInt(tax)}</td>
   </tr>`;
 }
 
-function itemRows(lines, maxRows) {
-  const list = lines.slice(0, maxRows).map((l) => ({
-    name: l.name ?? '',
-    qty: l.qty === '' || l.qty == null ? '' : formatQty(l.qty),
-    unitPrice: l.unitPrice === '' || l.unitPrice == null ? '' : formatPrice(l.unitPrice),
-    amount: l.amount === '' || l.amount == null ? '' : formatInt(l.amount),
-  }));
-  while (list.length < maxRows) list.push({ name: '', qty: '', unitPrice: '', amount: '' });
-  return list;
+function displayName(line) {
+  const model = String(line.model || '').trim();
+  const name = String(line.name || '').trim();
+  if (model && name) return model + '　' + name;
+  return model || name;
 }
 
-function buyerText(buyer, required) {
-  if (buyer) return `<span class="pp-hand">${escapeHtml(buyer)}</span>`;
-  return required ? '<span class="pp-hand pp-placeholder">必填</span>' : '';
+function itemRows(lines, minimum) {
+  const count = Math.max(minimum, lines.length);
+  const out = [];
+  for (let i = 0; i < count; i += 1) {
+    const line = lines[i];
+    const named = line && displayName(line) !== '';
+    out.push({
+      name: named ? displayName(line) : '',
+      qty: named ? formatQty(line.qty) : '',
+      unitPrice: named ? formatPrice(line.unitPrice) : '',
+      amount: named ? formatInt(line.amount) : '',
+    });
+  }
+  return out;
 }
 
-function taxBoxes(taxId) {
-  const digits = String(taxId || '').replace(/\D/g, '').slice(0, 8).split('');
-  const boxes = Array.from({ length: 8 }, (_, i) => `<span class="box">${escapeHtml(digits[i] ?? '')}</span>`).join('');
-  const placeholder = digits.length ? '' : '<span class="pp-id-ph">必 填</span>';
-  return `<span class="pp-taxboxes">${boxes}${placeholder}</span>`;
+function buyerLine() {
+  return '<div class="pp-buyer">買 受 人：</div>';
 }
 
 function addrGuide() {
-  return '<span class="pp-addr-guide"><span>縣市</span><span class="stack">鄉鎮<br>市區</span><span>路街</span><span>段</span><span>巷</span><span>弄</span><span>號</span><span>樓</span><span>室</span></span>';
+  return '<span class="pp-addr-guide">' +
+    '<span>縣市</span><span class="stack">鄉鎮<br>市區</span><span>路街</span>' +
+    '<span>段</span><span>巷</span><span>弄</span><span>號</span><span>樓</span><span>室</span>' +
+    '</span>';
 }
 
-function paper2({ buyer, lines, totals, date }) {
-  const maxRows = 7;
-  const rows = itemRows(lines, maxRows);
-  const noteSpan = maxRows + 3;
+function addrLine() {
+  return '<div class="pp-addr">地　　　址：' + addrGuide() + '</div>';
+}
+
+function head2(date) {
+  return `<div class="pp-head">
+    <div class="pp-serial">CB</div>
+    <div class="pp-title">統一發票（二聯式）</div>
+    <div class="pp-period"><span class="pp-blue">${date.year}</span> 年 ${date.period}</div>
+    <div class="pp-date">中華民國 <span class="pp-blue">${date.year}</span> 年 <span class="pp-blue">${date.month}</span> 月 <span class="pp-blue">${date.day2}</span> 日</div>
+    ${buyerLine()}
+    ${addrLine()}
+  </div>`;
+}
+
+function head3(date) {
+  const boxes = Array.from({ length: 8 }, () => '<span class="box"></span>').join('');
+  return `<div class="pp-head">
+    <div class="pp-serial">CB</div>
+    <div class="pp-title">統一發票（三聯式）</div>
+    <div class="pp-period"><span class="pp-blue">${date.year}</span> 年 ${date.period}</div>
+    ${buyerLine()}
+    <div class="pp-taxline"><span>統一編號：</span><span class="pp-taxboxes">${boxes}</span></div>
+    <div class="pp-date">中華民國 <span class="pp-blue">${date.year}</span> 年 <span class="pp-blue">${date.month}</span> 月 <span class="pp-blue">${date.day2}</span> 日</div>
+    ${addrLine()}
+  </div>`;
+}
+
+function foot() {
+  return `<div class="pp-foot">
+    <span class="pp-note-text">*應稅、零稅率、免稅之銷售額應分別開立統一發票，並應於各該欄打「✓」。</span>
+    <span class="pp-copy">第 一 聯　存 根 聯</span>
+  </div>`;
+}
+
+function tableHead() {
+  return '<thead><tr><th>品　名</th><th>數　量</th><th>單　價</th><th>金　額</th><th>備　註</th></tr></thead>';
+}
+
+function colgroup() {
+  return '<colgroup><col style="width:197px"><col style="width:78px"><col style="width:78px"><col style="width:117px"><col style="width:236px"></colgroup>';
+}
+
+function paper2({ lines, totals, date }) {
+  const rows = itemRows(lines, 7);
+  const noteSpan = rows.length + 3;
   const body = rows
-    .map((r, i) => {
-      const show = i < lines.length && String(r.name || '').trim() !== '';
-      return `<tr>
-      <td class="pp-name pp-hand">${escapeHtml(i < lines.length ? r.name : '')}</td>
-      <td class="pp-num pp-hand">${show ? r.qty : ''}</td>
-      <td class="pp-num pp-hand">${show ? r.unitPrice : ''}</td>
-      <td class="pp-num pp-hand">${show ? r.amount : ''}</td>
+    .map((r, i) => `<tr>
+      <td class="pp-name pp-hand">${escapeHtml(r.name)}</td>
+      <td class="pp-num">${r.qty}</td>
+      <td class="pp-num">${r.unitPrice}</td>
+      <td class="pp-num">${r.amount}</td>
       ${i === 0 ? notesCell(noteSpan) : ''}
-    </tr>`;
-    })
+    </tr>`)
     .join('');
 
   return `<div class="paper paper--2">
-    <div class="pp-head">
-      <div class="pp-serial">CB</div>
-      <div class="pp-titles">
-        <div class="pp-title">統一發票（二聯式）</div>
-        <div class="pp-period"><span class="pp-blue">${date.year}</span> 年 ${date.period}</div>
-        <div class="pp-date">中華民國 <span class="pp-blue">${date.year}</span> 年 <span class="pp-blue">${date.month}</span> 月 <span class="pp-blue">${date.day2}</span> 日</div>
-      </div>
-    </div>
-    <div class="pp-buyer">買 受 人：${buyerText(buyer, false)}</div>
-    <div class="pp-addr">地　　　址：${addrGuide()}</div>
+    ${head2(date)}
     <table class="pp-table">
-      <colgroup><col style="width:28%"><col style="width:11%"><col style="width:11%"><col style="width:16.5%"><col style="width:33.5%"></colgroup>
-      <thead><tr><th>品　名</th><th>數　量</th><th>單　價</th><th>金　額</th><th>備　註</th></tr></thead>
+      ${colgroup()}
+      ${tableHead()}
       <tbody>
         ${body}
-        <tr><td colspan="3" class="pp-sumlabel pp-total">總　　計</td><td class="pp-num pp-hand pp-total">${formatInt(totals.total)}</td></tr>
+        <tr class="pp-total"><td colspan="3" class="pp-sumlabel">總　　計</td><td class="pp-num pp-total-num">${formatInt(totals.total)}</td></tr>
         ${upperRow(totals.total)}
         ${taxRow2()}
       </tbody>
     </table>
-    <div class="pp-foot">
-      <span class="pp-note-text">*應稅、零稅率、免稅之銷售額應分別開立統一發票，並應於各該欄打「✓」。</span>
-      <span class="pp-copy">第 一 聯　存 根 聯</span>
-    </div>
+    ${foot()}
   </div>`;
 }
 
-function paper3({ buyer, taxId, lines, totals, date }) {
-  const maxRows = 5;
-  const rows = itemRows(lines, maxRows);
-  const noteSpan = maxRows + 4;
+function paper3({ lines, totals, date }) {
+  const rows = itemRows(lines, 5);
+  const noteSpan = rows.length + 4;
   const body = rows
-    .map((r, i) => {
-      const show = i < lines.length && String(r.name || '').trim() !== '';
-      return `<tr>
-      <td class="pp-name pp-hand">${escapeHtml(i < lines.length ? r.name : '')}</td>
-      <td class="pp-num pp-hand">${show ? r.qty : ''}</td>
-      <td class="pp-num pp-hand">${show ? r.unitPrice : ''}</td>
-      <td class="pp-num pp-hand">${show ? r.amount : ''}</td>
+    .map((r, i) => `<tr>
+      <td class="pp-name pp-hand">${escapeHtml(r.name)}</td>
+      <td class="pp-num">${r.qty}</td>
+      <td class="pp-num">${r.unitPrice}</td>
+      <td class="pp-num">${r.amount}</td>
       ${i === 0 ? notesCell(noteSpan) : ''}
-    </tr>`;
-    })
+    </tr>`)
     .join('');
 
   return `<div class="paper paper--3">
-    <div class="pp-head">
-      <div class="pp-serial">CB</div>
-      <div class="pp-titles">
-        <div class="pp-title">統一發票（三聯式）</div>
-        <div class="pp-period"><span class="pp-blue">${date.year}</span> 年 ${date.period}</div>
-      </div>
-    </div>
-    <div class="pp-meta">
-      <div class="pp-line"><span class="pp-fixed">買 受 人：</span>${buyerText(buyer, true)}</div>
-      <div class="pp-line">
-        <span class="pp-fixed">統一編號：</span>${taxBoxes(taxId)}
-        <span class="pp-date-right">中華民國 <span class="pp-blue">${date.year}</span> 年 <span class="pp-blue">${date.month}</span> 月 <span class="pp-blue">${date.day2}</span> 日</span>
-      </div>
-      <div class="pp-addr">地　　　址：${addrGuide()}<span class="pp-optional">可省略</span></div>
-    </div>
+    ${head3(date)}
     <table class="pp-table">
-      <colgroup><col style="width:28%"><col style="width:11%"><col style="width:11%"><col style="width:16.5%"><col style="width:33.5%"></colgroup>
-      <thead><tr><th>品　名</th><th>數　量</th><th>單　價</th><th>金　額</th><th>備　註</th></tr></thead>
+      ${colgroup()}
+      ${tableHead()}
       <tbody>
         ${body}
-        <tr><td colspan="3" class="pp-sumlabel">銷 售 額 合 計</td><td class="pp-num pp-hand">${formatInt(totals.sales)}</td></tr>
+        <tr class="pp-sales"><td colspan="3" class="pp-sumlabel">銷 售 額 合 計</td><td class="pp-num">${formatInt(totals.sales)}</td></tr>
         ${taxRow3(totals.tax)}
-        <tr><td colspan="3" class="pp-sumlabel pp-total">總　　計</td><td class="pp-num pp-hand pp-total">${formatInt(totals.total)}</td></tr>
+        <tr class="pp-total"><td colspan="3" class="pp-sumlabel">總　　計</td><td class="pp-num pp-total-num">${formatInt(totals.total)}</td></tr>
         ${upperRow(totals.total)}
       </tbody>
     </table>
-    <div class="pp-foot">
-      <span class="pp-note-text">*應稅、零稅率、免稅之銷售額應分別開立統一發票，並應於各該欄打「✓」。</span>
-      <span class="pp-copy">第 一 聯　存 根 聯</span>
-    </div>
+    ${foot()}
   </div>`;
 }
 

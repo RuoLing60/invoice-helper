@@ -1,6 +1,5 @@
 // 醫院／品項管理與備份匯入視窗
-import { checkTaxId, normalizeTaxId } from '../core/tax-id.js';
-import { formatPrice, formatQty, parseMoney } from '../core/format.js';
+import { formatPrice, parseMoney } from '../core/format.js';
 import { escapeHtml } from './paper.js';
 import { toast, confirmDialog } from './toast.js';
 
@@ -31,7 +30,7 @@ export function openManage({ initialTab = 'hospitals', initialNew = null } = {})
   let selectedId = null;
   let isNew = Boolean(initialNew);
   let search = '';
-  let newDraft = initialNew ? { shortName: initialNew.shortName || '', taxId: initialNew.taxId || '' } : null;
+  let newDraft = initialNew ? { name: initialNew.name || '' } : null;
 
   const close = () => {
     document.removeEventListener('keydown', onKey);
@@ -57,7 +56,7 @@ export function openManage({ initialTab = 'hospitals', initialNew = null } = {})
   }
 
   function value(id) {
-    return $(id)?.value?.trim() ?? '';
+    return $(id)?.value ?? '';
   }
 
   function render() {
@@ -73,9 +72,7 @@ export function openManage({ initialTab = 'hospitals', initialNew = null } = {})
     if (!isNew && !selected) isNew = true;
 
     const filtered = search
-      ? hospitals.filter((h) =>
-          [h.shortName, h.title, h.taxId, h.address].filter(Boolean).join(' ').toLowerCase().includes(search.toLowerCase()),
-        )
+      ? hospitals.filter((h) => [h.name, h.note].filter(Boolean).join(' ').toLowerCase().includes(search.toLowerCase()))
       : hospitals;
 
     const listHtml = filtered.length
@@ -83,15 +80,12 @@ export function openManage({ initialTab = 'hospitals', initialNew = null } = {})
           .map(
             (h) =>
               '<div class="hosp-item' + (h.id === selectedId && !isNew ? ' is-on' : '') + '" data-act="select" data-id="' + h.id + '">' +
-              '<b>' + escapeHtml(h.shortName || h.title) + '</b>' +
-              '<small>' + escapeHtml([h.title, h.taxId].filter(Boolean).join('・') || '（沒有統編）') + '・' + h.itemCount + ' 項</small>' +
+              '<b>' + escapeHtml(h.name || '（未命名）') + '</b>' +
+              '<small>' + escapeHtml((h.note || '沒有備註').slice(0, 28)) + '・' + h.itemCount + ' 項</small>' +
               '</div>',
           )
           .join('')
       : '<div class="combo-empty">沒有符合的醫院</div>';
-
-    const items = selected ? store.listItems(selected.id) : [];
-    const detailHtml = buildDetail(selected, items);
 
     body.innerHTML =
       '<div class="manage-split">' +
@@ -99,35 +93,23 @@ export function openManage({ initialTab = 'hospitals', initialNew = null } = {})
       '<div class="hosp-search"><input id="m-search" type="text" placeholder="搜尋醫院" value="' + escapeHtml(search) + '"><button class="btn small" type="button" data-act="new-hospital">＋ 新增</button></div>' +
       '<div class="hosp-list" id="m-list">' + listHtml + '</div>' +
       '</div>' +
-      '<div class="hosp-detail">' + detailHtml + '</div>' +
+      '<div class="hosp-detail">' + buildDetail(selected) + '</div>' +
       '</div>';
 
     bindHospitals(selected);
   }
 
-  function buildDetail(selected, items) {
-    if (!isNew && !selected) {
-      return '<div class="combo-empty">選一家醫院，或按左上角「＋ 新增」。</div>';
-    }
-    const d = selected || {
-      shortName: newDraft?.shortName || '',
-      title: '',
-      taxId: normalizeTaxId(newDraft?.taxId || ''),
-      address: '',
-      phone: '',
-      note: '',
-    };
+  function buildDetail(selected) {
+    if (!isNew && !selected) return '<div class="combo-empty">選一家醫院，或按左上角「＋ 新增」。</div>';
+    const d = selected || { name: newDraft?.name || '', note: '' };
+    const items = selected ? app.store.listItems(selected.id) : [];
+
     let html = '<h3 style="margin:0 0 12px;font-size:15px;color:#0b2a5b">' + (isNew ? '新增醫院' : '編輯醫院') + '</h3>';
     html +=
       '<div class="form-grid">' +
-      '<div><label for="m-short">簡稱（搜尋用）</label><input id="m-short" type="text" value="' + escapeHtml(d.shortName) + '" placeholder="例如：嘉義長庚"></div>' +
-      '<div><label for="m-tax">統一編號</label><input id="m-tax" type="text" inputmode="numeric" maxlength="8" value="' + escapeHtml(d.taxId) + '" placeholder="8 位數字"></div>' +
-      '<div class="full"><label for="m-title">全名（發票抬頭）</label><input id="m-title" type="text" value="' + escapeHtml(d.title) + '" placeholder="例如：嘉義長庚紀念醫院"></div>' +
-      '<div><label for="m-phone">電話</label><input id="m-phone" type="text" value="' + escapeHtml(d.phone) + '"></div>' +
-      '<div><label for="m-address">地址</label><input id="m-address" type="text" value="' + escapeHtml(d.address) + '"></div>' +
-      '<div class="full"><label for="m-note">備註</label><input id="m-note" type="text" value="' + escapeHtml(d.note) + '"></div>' +
+      '<div class="full"><label for="m-name">醫院名稱</label><input id="m-name" type="text" value="' + escapeHtml(d.name) + '" placeholder="例如：嘉義長庚"></div>' +
+      '<div class="full"><label for="m-note">備註（可換行，會顯示在編輯區下方當範本）</label><textarea id="m-note" rows="4" placeholder="例如：固定窗口、請款流程、聯絡人…">' + escapeHtml(d.note) + '</textarea></div>' +
       '</div>' +
-      '<p class="editor-hint" id="m-tax-hint"></p>' +
       '<div class="detail-actions">' +
       '<button class="btn primary" type="button" data-act="save-hospital">' + (isNew ? '新增醫院' : '儲存') + '</button>' +
       (isNew
@@ -145,30 +127,26 @@ export function openManage({ initialTab = 'hospitals', initialNew = null } = {})
           .map(
             (it) =>
               '<div class="item-row" data-item="' + it.id + '">' +
-              '<input class="item-field" data-field="name" value="' + escapeHtml(it.name) + '" aria-label="品項名稱">' +
-              '<input class="item-field" data-field="price" value="' + escapeHtml(formatPrice(it.price)) + '" inputmode="decimal" aria-label="價格">' +
-              '<select class="item-field mode-select" data-field="priceMode" aria-label="稅別">' +
-              '<option value="excl"' + (it.priceMode === 'excl' ? ' selected' : '') + '>未稅</option>' +
-              '<option value="incl"' + (it.priceMode === 'incl' ? ' selected' : '') + '>含稅</option>' +
-              '</select>' +
-              '<input class="item-field" data-field="lastQty" value="' + escapeHtml(formatQty(it.lastQty)) + '" inputmode="decimal" aria-label="上次數量">' +
+              '<input class="item-field" data-field="model" value="' + escapeHtml(it.model) + '" placeholder="ASH4250-01" aria-label="商品型號">' +
+              '<input class="item-field" data-field="name" value="' + escapeHtml(it.name) + '" aria-label="品名">' +
+              '<input class="item-field" data-field="price" value="' + escapeHtml(formatPrice(it.price)) + '" inputmode="decimal" aria-label="含稅價格">' +
               '<button class="del" type="button" data-act="delete-item" data-id="' + it.id + '" title="刪除品項">×</button>' +
               '</div>',
           )
           .join('')
-      : '<p class="editor-hint">還沒有品項；直接在發票上輸入，再按「儲存」就會存進來。</p>';
+      : '<p class="editor-hint">還沒有品項；用下面新增。</p>';
 
     return (
       '<div class="items-editor"><h4>品項與價格（' + items.length + '）</h4>' +
-      '<div class="item-head-row"><span>品項名稱</span><span>價格</span><span>稅別</span><span>上次數量</span><span></span></div>' + rows +
+      '<div class="item-head-row"><span>商品型號</span><span>品名</span><span>價格（含稅）</span><span></span></div>' +
+      rows +
       '<div class="add-item-row">' +
-      '<input id="ni-name" type="text" placeholder="新增品項名稱">' +
-      '<input id="ni-price" type="text" inputmode="decimal" placeholder="價格">' +
-      '<select id="ni-mode"><option value="excl">未稅</option><option value="incl">含稅</option></select>' +
-      '<input id="ni-qty" type="text" inputmode="decimal" placeholder="數量" value="1">' +
+      '<input id="ni-model" type="text" placeholder="ASH4250-01">' +
+      '<input id="ni-name" type="text" placeholder="品名">' +
+      '<input id="ni-price" type="text" inputmode="decimal" placeholder="含稅價格">' +
       '<button class="btn small" type="button" data-act="add-item">＋</button>' +
       '</div>' +
-      '<p class="editor-hint">名稱、價格、數量改完離開欄位就會自動儲存。</p></div>'
+      '<p class="editor-hint">型號、品名、價格改完離開欄位就會自動儲存；排序會依型號。</p></div>'
     );
   }
 
@@ -195,9 +173,9 @@ export function openManage({ initialTab = 'hospitals', initialNew = null } = {})
         } else if (act === 'new-hospital') {
           isNew = true;
           selectedId = null;
-          newDraft = { shortName: '', taxId: '' };
+          newDraft = { name: '' };
           render();
-          setTimeout(() => $('m-short')?.focus(), 0);
+          setTimeout(() => $('m-name')?.focus(), 0);
         } else if (act === 'cancel-new') {
           isNew = false;
           newDraft = null;
@@ -214,46 +192,27 @@ export function openManage({ initialTab = 'hospitals', initialNew = null } = {})
       });
     });
 
-    const taxInput = $('m-tax');
-    if (taxInput) {
-      const hint = () => {
-        const v = normalizeTaxId(taxInput.value);
-        const msg = $('m-tax-hint');
-        if (!v) {
-          msg.textContent = '';
-          msg.className = 'editor-hint';
-          return;
-        }
-        const c = checkTaxId(v);
-        msg.textContent = c.message;
-        msg.className = 'editor-hint ' + (c.ok ? 'good' : 'bad');
-      };
-      taxInput.addEventListener('input', hint);
-      hint();
-    }
-
     body.querySelectorAll('.item-field').forEach((input) => {
       input.addEventListener('change', () => {
         const row = input.closest('.item-row');
         const item = app.store.getItem(row.dataset.item);
         if (!item) return;
+        const model = row.querySelector('[data-field="model"]').value.trim();
         const name = row.querySelector('[data-field="name"]').value.trim();
         const price = parseMoney(row.querySelector('[data-field="price"]').value);
-        const priceMode = row.querySelector('[data-field="priceMode"]').value;
-        const lastQty = parseMoney(row.querySelector('[data-field="lastQty"]').value);
-        if (!name) {
+        if (!model && !name) {
+          row.querySelector('[data-field="model"]').value = item.model;
           row.querySelector('[data-field="name"]').value = item.name;
           return;
         }
         const saved = app.store.updateItem(item.id, {
-          name,
+          model,
+          name: name || model,
           price: price == null || price < 0 ? item.price : price,
-          priceMode,
-          lastQty: lastQty == null || lastQty <= 0 ? 1 : lastQty,
         });
+        row.querySelector('[data-field="model"]').value = saved.model;
         row.querySelector('[data-field="name"]').value = saved.name;
         row.querySelector('[data-field="price"]').value = formatPrice(saved.price);
-        row.querySelector('[data-field="lastQty"]').value = formatQty(saved.lastQty);
         app.syncFromStore();
         app.persistNow();
       });
@@ -261,38 +220,18 @@ export function openManage({ initialTab = 'hospitals', initialNew = null } = {})
   }
 
   function saveHospital(selected) {
-    const shortName = value('m-short');
-    const title = value('m-title');
-    if (!shortName && !title) {
-      toast('至少要填「簡稱」或「全名」。');
+    const name = value('m-name').trim();
+    if (!name) {
+      toast('請先填醫院名稱。');
+      $('m-name')?.focus();
       return;
     }
-    const data = {
-      shortName: shortName || title,
-      title: title || shortName,
-      taxId: normalizeTaxId(value('m-tax')),
-      address: value('m-address'),
-      phone: value('m-phone'),
-      note: value('m-note'),
-    };
+    const data = { name, note: value('m-note') };
     const wasNew = isNew;
     const saved = wasNew || !selected ? app.store.createHospital(data) : app.store.updateHospital(selected.id, data);
     if (!saved) {
       toast('儲存失敗，請再試一次。');
       return;
-    }
-    if (selected) {
-      const oldTitle = selected.title || selected.shortName;
-      if (app.state.buyer === oldTitle) {
-        app.state.buyer = saved.title || saved.shortName;
-        const buyerInput = document.getElementById('buyer');
-        if (buyerInput) buyerInput.value = app.state.buyer;
-      }
-      if (app.state.taxId === selected.taxId) {
-        app.state.taxId = saved.taxId;
-        const taxInput = document.getElementById('taxid');
-        if (taxInput) taxInput.value = saved.taxId;
-      }
     }
     selectedId = saved.id;
     isNew = false;
@@ -301,19 +240,19 @@ export function openManage({ initialTab = 'hospitals', initialNew = null } = {})
     app.persistNow();
     if (wasNew && initialNew && app.selectHospitalById) {
       app.selectHospitalById(saved.id);
-      toast('已新增並選取「' + (saved.shortName || saved.title) + '」');
+      toast('已新增並選取「' + saved.name + '」');
       close();
       return;
     }
     render();
-    toast('已儲存「' + (saved.shortName || saved.title) + '」');
+    toast('已儲存「' + saved.name + '」');
   }
 
   async function deleteHospital(selected) {
     if (!selected) return;
     const ok = await confirmDialog({
       title: '刪除醫院',
-      message: '要刪除「' + (selected.shortName || selected.title) + '」嗎？底下的 ' + selected.itemCount + ' 個品項也會一起刪除。',
+      message: '要刪除「' + selected.name + '」嗎？底下的 ' + selected.itemCount + ' 個品項也會一起刪除。',
       okText: '刪除',
       danger: true,
     });
@@ -329,25 +268,24 @@ export function openManage({ initialTab = 'hospitals', initialNew = null } = {})
 
   function addItem(selected) {
     if (!selected) return;
-    const name = value('ni-name');
-    if (!name) {
-      $('ni-name')?.focus();
-      toast('請先填品項名稱。');
+    const model = value('ni-model').trim();
+    const name = value('ni-name').trim();
+    if (!model && !name) {
+      $('ni-model')?.focus();
+      toast('請先填商品型號或品名。');
       return;
     }
     const price = parseMoney(value('ni-price'));
-    const lastQty = parseMoney(value('ni-qty'));
     app.store.saveItem({
       hospitalId: selected.id,
-      name,
+      model,
+      name: name || model,
       price: price == null || price < 0 ? 0 : price,
-      priceMode: $('ni-mode').value,
-      lastQty: lastQty == null || lastQty <= 0 ? 1 : lastQty,
     });
     app.syncFromStore();
     app.persistNow();
     render();
-    setTimeout(() => $('ni-name')?.focus(), 0);
+    setTimeout(() => $('ni-model')?.focus(), 0);
   }
 
   async function deleteItem(id) {
@@ -355,7 +293,7 @@ export function openManage({ initialTab = 'hospitals', initialNew = null } = {})
     if (!item) return;
     const ok = await confirmDialog({
       title: '刪除品項',
-      message: '要刪除「' + item.name + '」嗎？',
+      message: '要刪除「' + (item.model ? item.model + ' ' : '') + item.name + '」嗎？',
       okText: '刪除',
       danger: true,
     });
@@ -427,6 +365,6 @@ export function openManage({ initialTab = 'hospitals', initialNew = null } = {})
 
   render();
   if (tab === 'hospitals' && isNew) {
-    setTimeout(() => $('m-short')?.focus(), 0);
+    setTimeout(() => $('m-name')?.focus(), 0);
   }
 }

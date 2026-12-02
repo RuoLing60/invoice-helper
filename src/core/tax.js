@@ -37,7 +37,10 @@ export function allocate(weights, target) {
  * mode: '2' 二聯式（價格含稅） | '3' 三聯式
  * priceMode: 'excl' 未稅 | 'incl' 含稅（僅三聯式有意義）
  */
-export function computeInvoice(rows, mode, priceMode = 'excl') {
+export function computeInvoice(rows, mode, priceMode = 'excl', taxOverride = null) {
+  const override = taxOverride === null || taxOverride === undefined || taxOverride === '' || !Number.isFinite(Number(taxOverride))
+    ? null
+    : Math.max(0, Math.round(Number(taxOverride)));
   const clean = rows.map((r) => ({
     qty: num(r.qty),
     price: num(r.price),
@@ -47,7 +50,8 @@ export function computeInvoice(rows, mode, priceMode = 'excl') {
 
   if (mode === '3' && priceMode === 'incl') {
     const total = sum(amountRounded);
-    const tax = round0((total / (1 + TAX_RATE)) * TAX_RATE);
+    const autoTax = round0((total / (1 + TAX_RATE)) * TAX_RATE);
+    const tax = override === null ? autoTax : Math.min(override, total);
     const sales = total - tax;
     const amounts = allocate(amountRounded, sales);
     const lines = clean.map((r, i) => ({
@@ -55,7 +59,7 @@ export function computeInvoice(rows, mode, priceMode = 'excl') {
       amount: amounts[i],
       unitPrice: r.qty ? Math.round((amounts[i] / r.qty) * 100) / 100 : r.price,
     }));
-    return { mode, priceMode, lines, sales, tax, total, overflow: total > 999999999 };
+    return { mode, priceMode, lines, sales, tax, total, override: override !== null, overflow: total > 999999999 };
   }
 
   if (mode === '3') {
@@ -65,9 +69,9 @@ export function computeInvoice(rows, mode, priceMode = 'excl') {
       unitPrice: r.price,
     }));
     const sales = sum(lines.map((l) => l.amount));
-    const tax = round0(sales * TAX_RATE);
+    const tax = override === null ? round0(sales * TAX_RATE) : override;
     const total = sales + tax;
-    return { mode, priceMode, lines, sales, tax, total, overflow: total > 999999999 };
+    return { mode, priceMode, lines, sales, tax, total, override: override !== null, overflow: total > 999999999 };
   }
 
   // 二聯式：單價與總計都是含稅，稅額只做資訊顯示
@@ -77,7 +81,8 @@ export function computeInvoice(rows, mode, priceMode = 'excl') {
     unitPrice: r.price,
   }));
   const total = sum(lines.map((l) => l.amount));
-  const tax = round0((total / (1 + TAX_RATE)) * TAX_RATE);
+  const autoTax = round0((total / (1 + TAX_RATE)) * TAX_RATE);
+  const tax = override === null ? autoTax : Math.min(override, total);
   const sales = total - tax;
   return { mode, priceMode: 'incl', lines, sales, tax, total, overflow: total > 999999999 };
 }
