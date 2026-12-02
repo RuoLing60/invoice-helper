@@ -42,7 +42,7 @@ jobs:
         shell: pwsh
         run: |
           $version = node -p "require('./package.json').version"
-          Compress-Archive -Path release/win-unpacked/* -DestinationPath "release/發票小幫手-$version-fast.zip" -CompressionLevel Optimal
+          Compress-Archive -Path release/win-unpacked/* -DestinationPath "release/InvoiceHelper-$version-fast.zip" -CompressionLevel Optimal
 
       - name: Publish release
         uses: softprops/action-gh-release@v2
