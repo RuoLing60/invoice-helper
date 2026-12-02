@@ -63,10 +63,7 @@ function createWindow() {
   win.webContents.on('will-navigate', (e) => e.preventDefault());
 }
 
-const gotLock = app.requestSingleInstanceLock();
-if (!gotLock) {
-  app.quit();
-} else {
+function startApp() {
   app.on('second-instance', () => {
     if (win) {
       if (win.isMinimized()) win.restore();
@@ -91,6 +88,23 @@ if (!gotLock) {
   app.on('window-all-closed', () => {
     if (process.platform !== 'darwin') app.quit();
   });
+}
+
+if (app.requestSingleInstanceLock()) {
+  startApp();
+} else {
+  // 更新時新版可能比舊版早一步啟動；等舊版退出後再接手
+  let tries = 0;
+  const retry = setInterval(() => {
+    tries += 1;
+    if (app.requestSingleInstanceLock()) {
+      clearInterval(retry);
+      startApp();
+    } else if (tries >= 30) {
+      clearInterval(retry);
+      app.quit();
+    }
+  }, 500);
 }
 
 ipcMain.handle('db:load', () => {
