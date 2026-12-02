@@ -1,0 +1,57 @@
+{
+  "name": "invoice-helper",
+  "productName": "發票小幫手",
+  "version": "1.1.0",
+  "description": "可攜式開發票小幫手（二聯式／三聯式，含醫院與品項記憶）",
+  "private": true,
+  "type": "module",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "build:single": "node scripts/build.mjs --single",
+    "start": "npm run build && electron .",
+    "dev": "npm run start",
+    "test": "node --test tests/*.test.js",
+    "dist": "npm run build && electron-builder --win portable"
+  },
+  "build": {
+    "appId": "tw.invoicehelper.portable",
+    "productName": "發票小幫手",
+    "asar": true,
+    "compression": "maximum",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "assets/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.ico"
+    },
+    "portable": {
+      "artifactName": "發票小幫手-${version}.exe"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.6.0",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
+    "sql.js": "^1.17.0"
+  },
+  "author": "Invoice Helper",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/RuoLing60/invoice-helper.git"
+  }
+}

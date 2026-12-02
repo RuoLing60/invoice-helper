@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'none'">
+<title>開發票小幫手</title>
+<link rel="stylesheet" href="styles/app.css">
+<link rel="stylesheet" href="styles/paper.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="brand">
+      <h1>開發票小幫手</h1>
+      <span class="brand-sub">二聯式・三聯式</span>
+    </div>
+    <div class="top-actions">
+      <span class="app-version" id="app-version"></span>
+      <button id="btn-update" class="btn ghost update-btn" type="button">檢查更新</button>
+      <button id="btn-manage" class="btn ghost" type="button">醫院與品項</button>
+      <button id="btn-backup" class="btn ghost" type="button">備份</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="mode-pick" role="radiogroup" aria-label="發票種類">
+    <label class="mode-card" id="mode-2-card">
+      <input type="radio" name="form-mode" value="2" checked>
+      <span class="mode-body"><b>二聯式發票</b><small>買方沒有統編</small></span>
+    </label>
+    <label class="mode-card" id="mode-3-card">
+      <input type="radio" name="form-mode" value="3">
+      <span class="mode-body"><b>三聯式發票</b><small>買方有統編</small></span>
+    </label>
+  </section>
+
+  <div class="tool-grid">
+    <section class="card form-card">
+      <div class="field">
+        <label for="hospital-input">醫院</label>
+        <div class="combo" id="hospital-combo">
+          <input id="hospital-input" type="text" role="combobox" aria-expanded="false" aria-autocomplete="list"
+                 aria-controls="hospital-list" autocomplete="off" placeholder="輸入名稱搜尋，例如：嘉義">
+          <button type="button" class="combo-clear" id="hospital-clear" title="清除醫院" hidden>×</button>
+          <div class="combo-list" id="hospital-list" role="listbox" hidden></div>
+        </div>
+        <p class="hint" id="hospital-hint">打兩個字就會跳出存過的醫院。</p>
+      </div>
+
+      <div class="field" id="taxid-field" hidden>
+        <label for="taxid">買方統一編號</label>
+        <input id="taxid" type="text" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="8 位數字">
+        <p class="hint" id="taxid-msg"></p>
+      </div>
+
+      <div class="field">
+        <label for="buyer">買受人（抬頭）</label>
+        <input id="buyer" type="text" autocomplete="off" placeholder="例如：嘉義長庚紀念醫院">
+      </div>
+
+      <div class="items">
+        <div class="items-head"><span>品名</span><span class="c">數量</span><span class="c">單價</span><span></span></div>
+        <div id="rows" class="rows"></div>
+        <button id="add-row" class="btn add" type="button">＋ 再加一項</button>
+        <div class="price-mode" id="price-mode" hidden>
+          <label><input type="radio" name="price-mode" value="excl" checked><span>單價是未稅</span></label>
+          <label><input type="radio" name="price-mode" value="incl"><span>單價是含稅</span></label>
+        </div>
+        <p class="hint" id="price-hint"></p>
+      </div>
+
+      <div class="save-bar" id="save-bar" hidden>
+        <div class="save-text" id="save-text"></div>
+        <div class="save-actions">
+          <button id="save-btn" class="btn primary" type="button">儲存</button>
+          <button id="save-dismiss" class="btn" type="button">不用</button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="card summary" id="summary" aria-live="polite"></aside>
+  </div>
+
+  <section class="paper-wrap">
+    <div class="paper-head">
+      <h2>發票示意圖</h2>
+      <button id="zoom-btn" class="btn small" type="button">放大</button>
+    </div>
+    <div class="paper-scroll" id="paper-scroll">
+      <div id="paper"></div>
+    </div>
+  </section>
+</main>
+
+<div id="modal-root"></div>
+<div id="toast-root" class="toast-root" aria-live="polite"></div>
+
+<script src="sql-wasm.js"></script>
+<script src="wasm-data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
