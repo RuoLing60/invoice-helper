@@ -32,6 +32,10 @@ const el = {
   modeCards: { 2: $('mode-2-card'), 3: $('mode-3-card') },
   updateBtn: $('btn-update'),
   appVersion: $('app-version'),
+  saveBar: $('save-bar'),
+  saveText: $('save-text'),
+  saveBtn: $('save-btn'),
+  saveDismiss: $('save-dismiss'),
 };
 
 const state = {
@@ -39,6 +43,7 @@ const state = {
   priceMode: 'incl',
   hospitalId: null,
   note: '',
+  dismissed: '',
   taxOverride: null,
   rows: [],
   hospitals: [],
@@ -68,6 +73,7 @@ function makeRow(data = {}) {
     qty: data.qty ?? 1,
     price: data.price ?? 0,
     itemId: data.itemId ?? null,
+    newTouched: false,
     el: null,
     inputs: null,
     combo: null,
@@ -122,6 +128,7 @@ function makeRow(data = {}) {
 
   modelInput.addEventListener('input', () => {
     row.model = modelInput.value;
+    row.newTouched = true;
     if (row.itemId) {
       const item = state.items.find((i) => i.id === row.itemId);
       if (!item || item.model !== row.model.trim()) row.itemId = null;
@@ -131,6 +138,7 @@ function makeRow(data = {}) {
 
   nameInput.addEventListener('input', () => {
     row.name = nameInput.value;
+    row.newTouched = true;
     if (row.itemId) {
       const item = state.items.find((i) => i.id === row.itemId);
       if (!item || item.name !== row.name.trim()) row.itemId = null;
@@ -158,6 +166,7 @@ function makeRow(data = {}) {
   });
   priceInput.addEventListener('input', () => {
     row.price = parseMoney(priceInput.value) ?? '';
+    row.newTouched = true;
     update();
   });
   priceInput.addEventListener('blur', () => {
@@ -168,6 +177,14 @@ function makeRow(data = {}) {
     update();
   });
 
+  [['name', nameInput], ['qty', qtyInput], ['price', priceInput]].forEach(([field, input]) => {
+    input.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+      e.preventDefault();
+      moveRowFocus(row, field, e.key === 'ArrowDown' ? 1 : -1);
+    });
+  });
+
   wrap.querySelector('.del').addEventListener('click', () => removeRow(row));
 
   el.rows.appendChild(wrap);
@@ -176,6 +193,7 @@ function makeRow(data = {}) {
 
 function applyItem(row, item) {
   row.itemId = item.id;
+  row.newTouched = false;
   row.model = item.model;
   row.name = item.name;
   row.qty = 1;
@@ -187,6 +205,15 @@ function applyItem(row, item) {
   update();
   row.inputs.qty.focus();
   row.inputs.qty.select();
+}
+
+function moveRowFocus(row, field, dir) {
+  const index = state.rows.indexOf(row);
+  const target = state.rows[index + dir];
+  if (!target) return;
+  const input = target.inputs[field];
+  input.focus();
+  input.select?.();
 }
 
 function removeRow(row) {
@@ -356,8 +383,74 @@ function renderPaperView(totals) {
     model: state.rows[i]?.model || '',
     name: state.rows[i]?.name || '',
   }));
-  el.paper.innerHTML = renderPaper({ mode: state.mode, lines, totals, date });
+  const h = currentHospital();
+  el.paper.innerHTML = renderPaper({ mode: state.mode, buyer: h ? h.name : '', note: state.note, lines, totals, date });
   requestAnimationFrame(fitPaper);
+}
+
+function newItemCandidates() {
+  return state.rows.filter((row) => !row.itemId && row.newTouched && (row.model.trim() || row.name.trim()));
+}
+
+function newItemSignature() {
+  const rows = newItemCandidates();
+  return JSON.stringify({
+    h: state.hospitalId,
+    rows: rows.map((r) => [r.key, r.model, r.name, r.price, state.priceMode]),
+  });
+}
+
+function renderSaveBar() {
+  const h = currentHospital();
+  if (!h) {
+    el.saveBar.hidden = true;
+    return;
+  }
+  const rows = newItemCandidates();
+  if (!rows.length) {
+    el.saveBar.hidden = true;
+    return;
+  }
+  const sig = newItemSignature();
+  if (sig === state.dismissed) {
+    el.saveBar.hidden = true;
+    return;
+  }
+  const first = rows[0];
+  const label = (first.model ? first.model + ' ' : '') + (first.name || '');
+  el.saveText.textContent =
+    (rows.length > 1 ? '有 ' + rows.length + ' 個新項目' : '「' + label + '」') +
+    '，要存到「' + h.name + '」嗎？（價格以含稅記錄，數量不記錄）';
+  el.saveBtn.textContent = '儲存到「' + h.name + '」';
+  el.saveBar.hidden = false;
+}
+
+function saveNewItems() {
+  const h = currentHospital();
+  if (!h) {
+    el.saveBar.hidden = true;
+    el.hospitalInput.focus();
+    toast('先選一家醫院，才能記住品項。');
+    return;
+  }
+  const rows = newItemCandidates();
+  if (!rows.length) return;
+  for (const row of rows) {
+    const model = row.model.trim();
+    const name = row.name.trim() || model;
+    if (!model && !name) continue;
+    let price = Number(row.price);
+    if (!Number.isFinite(price) || price < 0) price = 0;
+    if (state.priceMode === 'excl') price = convertPrice(price, 'excl', 'incl');
+    const saved = store.saveItem({ hospitalId: h.id, model, name, price });
+    row.itemId = saved.id;
+    row.newTouched = false;
+  }
+  state.items = store.listItems(h.id);
+  state.dismissed = '';
+  scheduleSave();
+  renderAll();
+  toast('已儲存 ' + rows.length + ' 個品項到「' + h.name + '」');
 }
 
 function renderAll() {
@@ -365,6 +458,7 @@ function renderAll() {
   const totals = currentTotals();
   renderSummary(totals);
   renderPaperView(totals);
+  renderSaveBar();
   renderHospitalHint();
   renderNoteTemplate();
 }
@@ -374,6 +468,7 @@ function update() {
   const totals = currentTotals();
   renderSummary(totals);
   renderPaperView(totals);
+  renderSaveBar();
 }
 
 // ---------- 模式 ----------
@@ -515,6 +610,9 @@ async function checkUpdates({ silent = false } = {}) {
 // ---------- 啟動 ----------
 
 async function boot() {
+  state.rows.push(makeRow({ model: '', name: '', qty: 1, price: 0 }));
+  renderAll();
+
   storage = createStorage();
   state.storage = storage;
 
@@ -537,6 +635,8 @@ async function boot() {
   new Combo({
     input: el.hospitalInput,
     list: el.hospitalList,
+    minChars: 1,
+    openAllOnFocus: false,
     getOptions: (q) => rankHospitals(state.hospitals, q),
     emptyText: () => (state.hospitals.length ? '沒有符合的醫院' : '還沒有存過醫院，輸入名稱後可按下方新增。'),
     renderOption: (item) =>
@@ -568,9 +668,15 @@ async function boot() {
 
   el.invoiceNote.addEventListener('input', () => {
     state.note = el.invoiceNote.value;
+    renderPaperView(currentTotals());
   });
 
   el.addRow.addEventListener('click', addRow);
+  el.saveBtn.addEventListener('click', saveNewItems);
+  el.saveDismiss.addEventListener('click', () => {
+    state.dismissed = newItemSignature();
+    el.saveBar.hidden = true;
+  });
   el.zoomBtn.addEventListener('click', toggleZoom);
   $('btn-manage').addEventListener('click', () => openManage({ initialTab: 'hospitals' }));
   $('btn-backup').addEventListener('click', () => openManage({ initialTab: 'backup' }));
@@ -600,7 +706,6 @@ async function boot() {
   });
 
   state.hospitals = store.listHospitals();
-  state.rows.push(makeRow({ model: '', name: '', qty: 1, price: 0 }));
   renderAll();
   renderVersion();
   setTimeout(() => checkUpdates({ silent: true }), 5000);

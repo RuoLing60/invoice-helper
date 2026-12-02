@@ -112,27 +112,35 @@
 .pp-tick { color: #1d4ed8; font-size: 15px; }
 .pp-tax-row2 td { height: 24px; }
 .pp-tax-row3 td { height: 46px; }
-.pp-tax3 .pp-tax-label { width: 117px; letter-spacing: .4em; font-size: 12.5px; }
+.pp-tax3 .pp-tax-label { width: 117px; letter-spacing: .4em; font-size: 12.5px; border-right: 1px solid #111; }
+.pp-tax3 tr:first-child td:not(.pp-tax-label) { border-bottom: 1px solid #111; }
 .pp-tax3 tr:first-child td { height: 23px; }
 .pp-tax3 tr:last-child td { height: 23px; }
 .pp-tax3 td:nth-child(2) { width: 80px; }
 .pp-tax3 td:nth-child(3) { width: 78px; }
 .pp-tax3 td:nth-child(4) { width: 78px; }
 .pp-tax-amount {
-  text-align: right; padding-right: 8px !important;
+  text-align: center; padding: 0 !important;
   font-family: "DFKai-SB", "標楷體", serif; color: #1d4ed8; font-size: 15px; font-weight: 600;
 }
+.pp-sales .pp-num, .pp-total .pp-num { text-align: center; }
 .paper--3 .pp-sales td { height: 22px; }
 
-.pp-note { position: relative; padding: 0 !important; vertical-align: top; }
+.pp-hand { font-family: "DFKai-SB", "標楷體", "KaiTi", serif; color: #1d4ed8; font-size: 14px; font-weight: 600; }
+.pp-note { padding: 0 !important; vertical-align: top; }
+.pp-note-inner { display: flex; flex-direction: column; min-height: 100%; }
+.pp-note-text {
+  min-height: 45px; padding: 3px 5px;
+  font-family: "DFKai-SB", "標楷體", "KaiTi", serif; color: #1d4ed8;
+  font-size: 10px; line-height: 1.35; white-space: pre-wrap; overflow-wrap: anywhere;
+}
 .pp-note-band {
-  position: absolute; left: 0; right: 0; top: 45px; height: 22px; line-height: 21px;
+  height: 22px; line-height: 21px; flex: none;
   text-align: center; font-size: 11px; font-weight: 700; letter-spacing: .02em;
   border-top: 1px solid #111; border-bottom: 1px solid #111; background: #fff;
 }
 .pp-stamp {
-  position: absolute; left: 0; right: 0; top: 67px; bottom: 0;
-  display: flex; align-items: center; justify-content: center; text-align: center;
+  flex: 1; min-height: 120px; display: flex; align-items: center; justify-content: center; text-align: center;
   font-family: "DFKai-SB", "標楷體", "KaiTi", serif; color: #1d4ed8;
   font-size: 38px; font-weight: 700; letter-spacing: .14em; line-height: 1.5;
 }

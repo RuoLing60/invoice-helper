@@ -81,7 +81,6 @@ export function openManage({ initialTab = 'hospitals', initialNew = null } = {})
             (h) =>
               '<div class="hosp-item' + (h.id === selectedId && !isNew ? ' is-on' : '') + '" data-act="select" data-id="' + h.id + '">' +
               '<b>' + escapeHtml(h.name || '（未命名）') + '</b>' +
-              '<small>' + escapeHtml((h.note || '沒有備註').slice(0, 28)) + '・' + h.itemCount + ' 項</small>' +
               '</div>',
           )
           .join('')
@@ -127,7 +126,7 @@ export function openManage({ initialTab = 'hospitals', initialNew = null } = {})
           .map(
             (it) =>
               '<div class="item-row" data-item="' + it.id + '">' +
-              '<input class="item-field" data-field="model" value="' + escapeHtml(it.model) + '" placeholder="ASH4250-01" aria-label="商品型號">' +
+              '<input class="item-field" data-field="model" value="' + escapeHtml(it.model) + '" placeholder="型號" aria-label="商品型號">' +
               '<input class="item-field" data-field="name" value="' + escapeHtml(it.name) + '" aria-label="品名">' +
               '<input class="item-field" data-field="price" value="' + escapeHtml(formatPrice(it.price)) + '" inputmode="decimal" aria-label="含稅價格">' +
               '<button class="del" type="button" data-act="delete-item" data-id="' + it.id + '" title="刪除品項">×</button>' +
@@ -141,7 +140,7 @@ export function openManage({ initialTab = 'hospitals', initialNew = null } = {})
       '<div class="item-head-row"><span>商品型號</span><span>品名</span><span>價格（含稅）</span><span></span></div>' +
       rows +
       '<div class="add-item-row">' +
-      '<input id="ni-model" type="text" placeholder="ASH4250-01">' +
+      '<input id="ni-model" type="text" placeholder="型號">' +
       '<input id="ni-name" type="text" placeholder="品名">' +
       '<input id="ni-price" type="text" inputmode="decimal" placeholder="含稅價格">' +
       '<button class="btn small" type="button" data-act="add-item">＋</button>' +
@@ -193,6 +192,16 @@ export function openManage({ initialTab = 'hospitals', initialNew = null } = {})
     });
 
     body.querySelectorAll('.item-field').forEach((input) => {
+      input.addEventListener('keydown', (e) => {
+        if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+        e.preventDefault();
+        const rows = Array.from(body.querySelectorAll('.item-row'));
+        const current = input.closest('.item-row');
+        const index = rows.indexOf(current);
+        const target = rows[index + (e.key === 'ArrowDown' ? 1 : -1)];
+        if (target) target.querySelector('[data-field="' + input.dataset.field + '"]')?.focus();
+      });
+
       input.addEventListener('change', () => {
         const row = input.closest('.item-row');
         const item = app.store.getItem(row.dataset.item);

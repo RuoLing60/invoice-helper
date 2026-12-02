@@ -38,10 +38,17 @@ jobs:
           $hash = (Get-FileHash $exe.FullName -Algorithm SHA256).Hash.ToLower()
           "$hash  $($exe.Name)" | Out-File -FilePath release/SHA256SUMS.txt -Encoding ascii
 
+      - name: Fast folder zip
+        shell: pwsh
+        run: |
+          $version = node -p "require('./package.json').version"
+          Compress-Archive -Path release/win-unpacked/* -DestinationPath "release/發票小幫手-$version-fast.zip" -CompressionLevel Optimal
+
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
           files: |
             release/*.exe
+            release/*.zip
             release/SHA256SUMS.txt
           generate_release_notes: true

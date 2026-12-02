@@ -2,7 +2,7 @@
 let seq = 0;
 
 export class Combo {
-  constructor({ input, list, getOptions, renderOption, onPick, emptyText = '沒有資料', openAllOnFocus = true, getFooter = null, onFooter = null }) {
+  constructor({ input, list, getOptions, renderOption, onPick, emptyText = '沒有資料', openAllOnFocus = true, minChars = 0, getFooter = null, onFooter = null }) {
     this.input = input;
     this.list = list;
     this.getOptions = getOptions;
@@ -10,6 +10,7 @@ export class Combo {
     this.onPick = onPick;
     this.emptyText = emptyText;
     this.openAllOnFocus = openAllOnFocus;
+    this.minChars = minChars;
     this.getFooter = getFooter;
     this.onFooter = onFooter;
     this.id = 'combo-' + (++seq);
@@ -23,8 +24,17 @@ export class Combo {
     input.setAttribute('aria-controls', this.list.id || (this.list.id = this.id + '-list'));
     input.setAttribute('aria-expanded', 'false');
 
-    input.addEventListener('focus', () => this.open(this.openAllOnFocus ? '' : input.value));
-    input.addEventListener('input', () => this.open(input.value));
+    input.addEventListener('focus', () => {
+      if (input.value.trim().length < this.minChars) return;
+      this.open(this.openAllOnFocus ? '' : input.value);
+    });
+    input.addEventListener('input', () => {
+      if (input.value.trim().length < this.minChars) {
+        this.close();
+        return;
+      }
+      this.open(input.value);
+    });
     input.addEventListener('keydown', (e) => this.onKeyDown(e));
     input.addEventListener('blur', () => setTimeout(() => this.close(), 140));
 
