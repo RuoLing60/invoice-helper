@@ -2,6 +2,14 @@
 import { UNITS, uppercaseCells } from '../core/uppercase.js';
 import { formatInt, formatQty, formatPrice } from '../core/format.js';
 
+function handHtml(value) {
+  const text = String(value ?? '');
+  return text
+    .split(/([A-Za-z0-9]+)/)
+    .map((part) => (/^[A-Za-z0-9]+$/.test(part) ? '<span class="pp-latin">' + escapeHtml(part) + '</span>' : escapeHtml(part)))
+    .join('');
+}
+
 export function escapeHtml(value) {
   return String(value ?? '')
     .replaceAll('&', '&amp;')
@@ -14,7 +22,7 @@ export function escapeHtml(value) {
 function notesCell(rowSpan, note) {
   return `<td class="pp-note" rowspan="${rowSpan}">
     <div class="pp-note-inner">
-      <div class="pp-note-text">${escapeHtml(note || '')}</div>
+      <div class="pp-note-text">${handHtml(note || '')}</div>
       <div class="pp-note-band">營業人蓋用統一發票專用章</div>
       <div class="pp-stamp">記得要蓋<br>發票用章</div>
     </div>
@@ -69,7 +77,7 @@ function itemRows(lines, minimum) {
 }
 
 function buyerLine(buyer) {
-  const value = buyer ? '<span class="pp-hand">' + escapeHtml(buyer) + '</span>' : '';
+  const value = buyer ? '<span class="pp-hand">' + handHtml(buyer) + '</span>' : '';
   return '<div class="pp-buyer">買 受 人：' + value + '</div>';
 }
 
@@ -128,7 +136,7 @@ function paper2({ buyer, note, lines, totals, date }) {
   const noteSpan = rows.length + 3;
   const body = rows
     .map((r, i) => `<tr>
-      <td class="pp-name pp-hand">${escapeHtml(r.name)}</td>
+      <td class="pp-name pp-hand">${handHtml(r.name)}</td>
       <td class="pp-num">${r.qty}</td>
       <td class="pp-num">${r.unitPrice}</td>
       <td class="pp-num">${r.amount}</td>
@@ -157,7 +165,7 @@ function paper3({ buyer, note, lines, totals, date }) {
   const noteSpan = rows.length + 4;
   const body = rows
     .map((r, i) => `<tr>
-      <td class="pp-name pp-hand">${escapeHtml(r.name)}</td>
+      <td class="pp-name pp-hand">${handHtml(r.name)}</td>
       <td class="pp-num">${r.qty}</td>
       <td class="pp-num">${r.unitPrice}</td>
       <td class="pp-num">${r.amount}</td>

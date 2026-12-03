@@ -152,3 +152,5 @@
 .paper--3 .pp-foot { margin-left: 42px; margin-right: 42px; }
 .pp-foot-note { font-size: 9px; letter-spacing: .01em; }
 .pp-copy { font-size: 11px; font-weight: 700; letter-spacing: .15em; white-space: nowrap; }
+.pp-latin { font-family: "Microsoft JhengHei", "Noto Sans TC", sans-serif; }
+.pp-num, .pp-total-num, .pp-table .pp-num, .pp-tax-amount { font-family: "Microsoft JhengHei", "Noto Sans TC", sans-serif; }
