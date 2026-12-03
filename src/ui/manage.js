@@ -29,7 +29,6 @@ export function openManage({ initialTab = 'hospitals', initialNew = null } = {})
   const body = wrap.querySelector('#manage-body');
   let tab = initialTab === 'backup' ? 'backup' : initialTab === 'price' ? 'price' : 'hospitals';
   let selectedId = null;
-  let draftTimer = null;
   let isNew = Boolean(initialNew);
   let search = '';
   let newDraft = initialNew ? { name: initialNew.name || '', code: initialNew.code || '' } : null;
@@ -202,15 +201,11 @@ export function openManage({ initialTab = 'hospitals', initialNew = null } = {})
     const draftInputs = ['ni-model', 'ni-name', 'ni-price'].map((id) => $(id)).filter(Boolean);
     const hasDraft = () => draftInputs.some((input) => input.value.trim() !== '');
     draftInputs.forEach((input) => {
-      input.addEventListener('input', () => {
-        clearTimeout(draftTimer);
-        if (!hasDraft()) return;
-        draftTimer = setTimeout(() => addItem(selected, true), 900);
-      });
       input.addEventListener('keydown', (e) => {
-        if (e.key !== 'ArrowDown' || !hasDraft()) return;
+        if (!hasDraft()) return;
+        const tabFromPrice = e.key === 'Tab' && !e.shiftKey && input.id === 'ni-price';
+        if (e.key !== 'Enter' && e.key !== 'ArrowDown' && !tabFromPrice) return;
         e.preventDefault();
-        clearTimeout(draftTimer);
         addItem(selected, true);
       });
     });
@@ -310,8 +305,7 @@ export function openManage({ initialTab = 'hospitals', initialNew = null } = {})
       }
       return;
     }
-    clearTimeout(draftTimer);
-    draftTimer = null;
+
     const price = parseMoney(value('ni-price'));
     app.store.saveItem({
       hospitalId: selected.id,
