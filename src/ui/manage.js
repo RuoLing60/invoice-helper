@@ -29,6 +29,7 @@ export function openManage({ initialTab = 'hospitals', initialNew = null } = {})
   const body = wrap.querySelector('#manage-body');
   let tab = initialTab === 'backup' ? 'backup' : initialTab === 'price' ? 'price' : 'hospitals';
   let selectedId = null;
+  let draftTimer = null;
   let isNew = Boolean(initialNew);
   let search = '';
   let newDraft = initialNew ? { name: initialNew.name || '', code: initialNew.code || '' } : null;
@@ -198,6 +199,22 @@ export function openManage({ initialTab = 'hospitals', initialNew = null } = {})
       });
     });
 
+    const draftInputs = ['ni-model', 'ni-name', 'ni-price'].map((id) => $(id)).filter(Boolean);
+    const hasDraft = () => draftInputs.some((input) => input.value.trim() !== '');
+    draftInputs.forEach((input) => {
+      input.addEventListener('input', () => {
+        clearTimeout(draftTimer);
+        if (!hasDraft()) return;
+        draftTimer = setTimeout(() => addItem(selected, true), 900);
+      });
+      input.addEventListener('keydown', (e) => {
+        if (e.key !== 'ArrowDown' || !hasDraft()) return;
+        e.preventDefault();
+        clearTimeout(draftTimer);
+        addItem(selected, true);
+      });
+    });
+
     body.querySelectorAll('.item-field').forEach((input) => {
       input.addEventListener('keydown', (e) => {
         if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
@@ -282,15 +299,19 @@ export function openManage({ initialTab = 'hospitals', initialNew = null } = {})
     toast('已刪除');
   }
 
-  function addItem(selected) {
+  function addItem(selected, silent = false) {
     if (!selected) return;
     const model = value('ni-model').trim();
     const name = value('ni-name').trim();
     if (!model && !name) {
-      $('ni-model')?.focus();
-      toast('請先填商品型號或品名。');
+      if (!silent) {
+        $('ni-model')?.focus();
+        toast('請先填商品型號或品名。');
+      }
       return;
     }
+    clearTimeout(draftTimer);
+    draftTimer = null;
     const price = parseMoney(value('ni-price'));
     app.store.saveItem({
       hospitalId: selected.id,
@@ -371,11 +392,11 @@ function renderPrice() {
     detail =
       '<h3 style="margin:0 0 4px;font-size:15px;color:#0b2a5b">' + escapeHtml(selected.name) + '</h3>' +
       '<div class="price-meta">價格最後更新：' + formatDate(latest) + '</div>' +
+      '<div class="price-notes price-notes-top"><div><label for="p-price-note">備註</label><textarea id="p-price-note" rows="3">' + escapeHtml(selected.priceNote) + '</textarea></div></div>' +
       '<table class="price-table"><colgroup><col style="width:110px"><col><col style="width:100px"><col style="width:90px"><col style="width:180px"></colgroup>' +
       '<thead><tr><th>商品型號</th><th>品名</th><th>含稅價格</th><th>更新日期</th><th>備註</th></tr></thead>' +
       '<tbody>' + rows + '</tbody></table>' +
       '<div class="price-notes">' +
-      '<div><label for="p-price-note">備註</label><textarea id="p-price-note" rows="3">' + escapeHtml(selected.priceNote) + '</textarea></div>' +
       '<div class="invoice-ref"><b>發票備註</b><div>' + (escapeHtml(selected.note) || '（沒有發票備註）') + '</div></div>' +
       '</div>';
   }

@@ -110,7 +110,7 @@ input[type="text"]::placeholder { color: #9aa8bd; }
 
 .items { margin-top: 2px; }
 .items-head, .row {
-  display: grid; grid-template-columns: 130px minmax(0, 1fr) 64px 110px 30px; gap: 8px; align-items: center;
+  display: grid; grid-template-columns: 130px minmax(0, 1fr) 112px 110px 30px; gap: 8px; align-items: center;
 }
 .items-head { font-size: 11.5px; color: var(--muted); padding: 0 2px 6px; }
 .items-head .c { text-align: left; }
@@ -289,4 +289,10 @@ input[type="text"]::placeholder { color: #9aa8bd; }
 .paper-tools { display: flex; align-items: center; gap: 8px; }
 .hosp-item { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .hosp-item b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hosp-code { margin-left: auto; color: #c0392b; opacity: .62; font-size: 11px; font-weight: 600; letter-spacing: .02em; white-space: nowrap; }
+.hosp-code { margin-left: auto; color: var(--muted); opacity: 1; font-size: 12.5px; font-weight: 500; letter-spacing: .02em; white-space: nowrap; }
+.ci-code { margin-left: 6px; color: #111; font-size: 12px; font-weight: 600; }
+.price-notes-top { margin-top: 0; margin-bottom: 14px; }
+.qty-stepper { display: flex; align-items: center; gap: 2px; }
+.qty-stepper .qty { flex: 1; min-width: 0; text-align: center; height: 34px; }
+.qty-btn { width: 23px; height: 34px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: #f3f7fd; color: #34445c; font-size: 14px; line-height: 1; }
+.qty-btn:hover { background: #e6eefb; border-color: #b9c9e2; }

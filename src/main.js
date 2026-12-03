@@ -91,7 +91,11 @@ function makeRow(data = {}) {
     '<div class="combo-list" role="listbox" hidden></div>',
     '</div>',
     '<input class="item-name" type="text" placeholder="品名" autocomplete="off" aria-label="品名">',
-    '<input class="qty" type="text" inputmode="decimal" placeholder="1" autocomplete="off" aria-label="數量">',
+    '<div class="qty-stepper">' +
+    '<button class="qty-btn qty-dec" type="button" aria-label="數量減一">−</button>' +
+    '<input class="qty" type="text" inputmode="decimal" placeholder="1" autocomplete="off" aria-label="數量">' +
+    '<button class="qty-btn qty-inc" type="button" aria-label="數量加一">＋</button>' +
+    '</div>',
     '<input class="price" type="text" inputmode="decimal" placeholder="0" autocomplete="off" aria-label="單價">',
     '<button class="del" type="button" title="刪除" aria-label="刪除品項">×</button>',
   ].join('');
@@ -179,6 +183,17 @@ function makeRow(data = {}) {
     priceInput.value = formatPrice(n);
     update();
   });
+
+  function stepQty(delta) {
+    const n = Number(row.qty);
+    const base = Number.isFinite(n) && n > 0 ? n : 1;
+    row.qty = Math.max(1, Math.round((base + delta) * 100) / 100);
+    qtyInput.value = formatQty(row.qty);
+    update();
+  }
+
+  wrap.querySelector('.qty-dec').addEventListener('click', () => stepQty(-1));
+  wrap.querySelector('.qty-inc').addEventListener('click', () => stepQty(1));
 
   [['name', nameInput], ['qty', qtyInput], ['price', priceInput]].forEach(([field, input]) => {
     input.addEventListener('keydown', (e) => {
@@ -732,7 +747,7 @@ async function boot() {
     getOptions: (q) => rankHospitals(state.hospitals, q),
     emptyText: () => (state.hospitals.length ? '沒有符合的醫院' : '還沒有存過醫院，輸入名稱後可按下方新增。'),
     renderOption: (item) =>
-      '<div class="ci-main"><div class="ci-name">' + escapeHtml(item.name) + '</div>' +
+      '<div class="ci-main"><div class="ci-name">' + escapeHtml(item.name) + (item.code ? '<span class="ci-code">' + escapeHtml(item.code) + '</span>' : '') + '</div>' +
       '<div class="ci-meta">' + (item.note ? escapeHtml(item.note.slice(0, 40)) : '沒有備註') + '</div></div>' +
       '<div class="ci-side">' + (item.itemCount ? item.itemCount + ' 項' : '') + '</div>',
     getFooter: (q) => {
