@@ -77,7 +77,7 @@ export function openManage({ initialTab = 'hospitals', initialNew = null } = {})
     if (!isNew && !selected) isNew = true;
 
     const filtered = search
-      ? hospitals.filter((h) => [h.name, h.note].filter(Boolean).join(' ').toLowerCase().includes(search.toLowerCase()))
+      ? hospitals.filter((h) => [h.name, h.code, h.note].filter(Boolean).join(' ').toLowerCase().includes(search.toLowerCase()))
       : hospitals;
 
     const listHtml = filtered.length
@@ -86,6 +86,7 @@ export function openManage({ initialTab = 'hospitals', initialNew = null } = {})
             (h) =>
               '<div class="hosp-item' + (h.id === selectedId && !isNew ? ' is-on' : '') + '" data-act="select" data-id="' + h.id + '">' +
               '<b>' + escapeHtml(h.name || '（未命名）') + '</b>' +
+              (h.code ? '<span class="hosp-code">' + escapeHtml(h.code) + '</span>' : '') +
               '</div>',
           )
           .join('')
@@ -341,7 +342,7 @@ function renderPrice() {
         .map(
           (h) =>
             '<div class="hosp-item' + (h.id === selectedId ? ' is-on' : '') + '" data-act="select" data-id="' + h.id + '">' +
-            '<b>' + escapeHtml(h.name || '（未命名）') + '</b></div>',
+            '<b>' + escapeHtml(h.name || '（未命名）') + '</b>' + (h.code ? '<span class="hosp-code">' + escapeHtml(h.code) + '</span>' : '') + '</div>',
         )
         .join('')
     : '<div class="combo-empty">沒有符合的醫院</div>';
@@ -368,7 +369,7 @@ function renderPrice() {
       : '<tr><td colspan="5" class="combo-empty">這家醫院還沒有品項。</td></tr>';
 
     detail =
-      '<h3 style="margin:0 0 4px;font-size:15px;color:#0b2a5b">售價表・' + escapeHtml(selected.name) + '</h3>' +
+      '<h3 style="margin:0 0 4px;font-size:15px;color:#0b2a5b">' + escapeHtml(selected.name) + '</h3>' +
       '<div class="price-meta">價格最後更新：' + formatDate(latest) + '</div>' +
       '<table class="price-table"><colgroup><col style="width:110px"><col><col style="width:100px"><col style="width:90px"><col style="width:180px"></colgroup>' +
       '<thead><tr><th>商品型號</th><th>品名</th><th>含稅價格</th><th>更新日期</th><th>備註</th></tr></thead>' +

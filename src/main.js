@@ -220,9 +220,15 @@ function moveRowFocus(row, field, dir) {
 }
 
 function removeRow(row) {
-  if (state.rows.length <= 1) return;
   row.combo?.destroy();
   row.el.remove();
+  if (state.rows.length <= 1) {
+    const fresh = makeRow({ model: '', name: '', qty: 1, price: 0 });
+    state.rows = [fresh];
+    renderAll();
+    fresh.inputs.model.focus();
+    return;
+  }
   state.rows = state.rows.filter((r) => r !== row);
   renderAll();
 }
@@ -303,7 +309,7 @@ function renderModeUI() {
   el.addRow.hidden = false;
   el.addRow.textContent = '＋ 再加一項';
   for (const row of state.rows) {
-    row.el.querySelector('.del').disabled = state.rows.length <= 1;
+    row.el.querySelector('.del').disabled = false;
   }
   el.priceHint.textContent =
     state.mode === '3'

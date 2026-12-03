@@ -6,11 +6,12 @@ export function rankHospitals(hospitals, query, limit = 12) {
   const scored = [];
   for (const h of hospitals) {
     const name = (h.name || '').toLowerCase();
+    const code = (h.code || '').toLowerCase();
     const note = (h.note || '').toLowerCase();
     let rank = -1;
-    if (name === q) rank = 0;
-    else if (name.startsWith(q)) rank = 1;
-    else if (name.includes(q)) rank = 2;
+    if (name === q || code === q) rank = 0;
+    else if (name.startsWith(q) || code.startsWith(q)) rank = 1;
+    else if (name.includes(q) || code.includes(q)) rank = 2;
     else if (note.includes(q)) rank = 3;
     if (rank >= 0) scored.push({ h, rank });
   }
