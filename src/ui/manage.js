@@ -203,8 +203,7 @@ export function openManage({ initialTab = 'hospitals', initialNew = null } = {})
     draftInputs.forEach((input) => {
       input.addEventListener('keydown', (e) => {
         if (!hasDraft()) return;
-        const tabFromPrice = e.key === 'Tab' && !e.shiftKey && input.id === 'ni-price';
-        if (e.key !== 'Enter' && e.key !== 'ArrowDown' && !tabFromPrice) return;
+        if (e.key !== 'Enter' && e.key !== 'ArrowDown') return;
         e.preventDefault();
         addItem(selected, true);
       });
