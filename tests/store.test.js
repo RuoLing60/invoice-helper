@@ -98,3 +98,13 @@ test('售價表備註可以儲存（醫院與品項）', () => {
   assert.equal(store.getHospital(h.id).note, '發票備註');
   store.close();
 });
+test('醫院代碼會儲存，清單依代碼排序', () => {
+  const store = openStore(SQL, null);
+  const b = store.createHospital({ name: 'B 醫院', code: 'B02', note: '' });
+  const a = store.createHospital({ name: 'A 醫院', code: 'A01', note: '' });
+  assert.equal(store.getHospital(a.id).code, 'A01');
+  assert.deepEqual(store.listHospitals().map((h) => h.code), ['A01', 'B02']);
+  store.updateHospital(b.id, { name: 'B 醫院', code: 'A00', note: '' });
+  assert.deepEqual(store.listHospitals().map((h) => h.code), ['A00', 'A01']);
+  store.close();
+});

@@ -1,7 +1,7 @@
 // SQLite 資料層（sql.js 在瀏覽器與 Electron 都能跑）
 import { round2 } from './format.js';
 
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 const nowIso = () => new Date().toISOString();
 
@@ -36,6 +36,7 @@ function mapHospital(row) {
   return {
     id: row.id,
     name: row.name || row.short_name || row.title || '',
+    code: row.code || '',
     note: row.note || '',
     priceNote: row.price_note || '',
     createdAt: row.created_at,
@@ -135,6 +136,14 @@ function migrate(db) {
     db.run("UPDATE items SET price_updated_at = updated_at WHERE price_updated_at IS NULL OR price_updated_at = ''");
     db.run('PRAGMA user_version = 3');
   }
+
+  if (version < 4) {
+    const hospitalCols = all(db, 'PRAGMA table_info(hospitals)').map((c) => c.name);
+    if (!hospitalCols.includes('code')) {
+      db.run("ALTER TABLE hospitals ADD COLUMN code TEXT NOT NULL DEFAULT ''");
+    }
+    db.run('PRAGMA user_version = 4');
+  }
 }
 
 export class Store {
@@ -155,7 +164,8 @@ export class Store {
       this.db,
       `SELECT h.*, (SELECT COUNT(*) FROM items i WHERE i.hospital_id = h.id) AS item_count
        FROM hospitals h
-       ORDER BY COALESCE(h.last_used_at, '') DESC, h.updated_at DESC`,
+       ORDER BY CASE WHEN TRIM(COALESCE(h.code, '')) = '' THEN 1 ELSE 0 END,
+                h.code COLLATE NOCASE, h.name COLLATE NOCASE`,
     );
     return rows.map(mapHospital);
   }
@@ -169,9 +179,9 @@ export class Store {
     const ts = nowIso();
     const name = str(data.name, 80);
     this.db.run(
-      `INSERT INTO hospitals (id, short_name, title, tax_id, address, phone, note, name, price_note, created_at, updated_at, last_used_at)
-       VALUES (?, ?, '', '', '', '', ?, ?, '', ?, ?, ?)`,
-      [id, name, str(data.note, 2000), name, ts, ts, ts],
+      `INSERT INTO hospitals (id, short_name, title, tax_id, address, phone, note, name, code, price_note, created_at, updated_at, last_used_at)
+       VALUES (?, ?, '', '', '', '', ?, ?, ?, '', ?, ?, ?)`,
+      [id, name, str(data.note, 2000), name, str(data.code, 24), ts, ts, ts],
     );
     return this.getHospital(id);
   }
@@ -181,8 +191,8 @@ export class Store {
     if (!exists) return null;
     const name = str(data.name, 80);
     this.db.run(
-      `UPDATE hospitals SET name = ?, short_name = ?, note = ?, updated_at = ? WHERE id = ?`,
-      [name, name, str(data.note, 2000), nowIso(), id],
+      `UPDATE hospitals SET name = ?, short_name = ?, note = ?, code = ?, updated_at = ? WHERE id = ?`,
+      [name, name, str(data.note, 2000), str(data.code, 24), nowIso(), id],
     );
     return this.getHospital(id);
   }

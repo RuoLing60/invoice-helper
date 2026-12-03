@@ -9,6 +9,7 @@ import { renderPaper, escapeHtml } from './ui/paper.js';
 import { toast } from './ui/toast.js';
 import { openManage } from './ui/manage.js';
 import { openUpdateDialog } from './ui/update.js';
+import html2canvas from 'html2canvas';
 import { createStorage } from './storage.js';
 import pkg from '../package.json';
 
@@ -29,6 +30,8 @@ const el = {
   paper: $('paper'),
   paperScroll: $('paper-scroll'),
   zoomBtn: $('zoom-btn'),
+  copyImage: $('copy-image'),
+  downloadImage: $('download-image'),
   modeCards: { 2: $('mode-2-card'), 3: $('mode-3-card') },
   updateBtn: $('btn-update'),
   appVersion: $('app-version'),
@@ -502,6 +505,89 @@ function fitPaper() {
   el.zoomBtn.textContent = state.zoom ? '縮小' : '放大';
 }
 
+async function paperToCanvas() {
+  const paper = el.paper.querySelector('.paper');
+  if (!paper) throw new Error('目前沒有發票');
+  const oldZoom = el.paper.style.zoom;
+  el.paper.style.zoom = '1';
+  try {
+    if (document.fonts && document.fonts.ready) await document.fonts.ready;
+    return await html2canvas(paper, {
+      scale: 2,
+      backgroundColor: '#ffffff',
+      useCORS: true,
+      logging: false,
+      width: paper.offsetWidth,
+      height: paper.offsetHeight,
+    });
+  } finally {
+    el.paper.style.zoom = oldZoom;
+  }
+}
+
+function paperFileName() {
+  const d = invoiceDate();
+  const mode = state.mode === '3' ? '三聯' : '二聯';
+  return '發票-' + mode + '-' + d.year + String(d.month).padStart(2, '0') + d.day2 + '.png';
+}
+
+async function copyPaperImage() {
+  const btn = el.copyImage;
+  const label = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = '處理中…';
+  try {
+    const canvas = await paperToCanvas();
+    const dataUrl = canvas.toDataURL('image/png');
+    let copied = false;
+    if (window.invoiceAPI?.copyImage) {
+      try {
+        await window.invoiceAPI.copyImage(dataUrl);
+        copied = true;
+      } catch {
+        copied = false;
+      }
+    }
+    if (!copied && navigator.clipboard && window.ClipboardItem) {
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+      copied = true;
+    }
+    if (!copied) throw new Error('這個瀏覽器不支援複製圖片，請用下載');
+    toast('發票圖片已複製到剪貼簿');
+  } catch (error) {
+    toast('複製失敗：' + (error.message || error));
+  } finally {
+    btn.disabled = false;
+    btn.textContent = label;
+  }
+}
+
+async function downloadPaperImage() {
+  const btn = el.downloadImage;
+  const label = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = '處理中…';
+  try {
+    const canvas = await paperToCanvas();
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = paperFileName();
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast('已下載發票圖片');
+  } catch (error) {
+    toast('下載失敗：' + (error.message || error));
+  } finally {
+    btn.disabled = false;
+    btn.textContent = label;
+  }
+}
+
 function toggleZoom() {
   state.zoom = !state.zoom;
   fitPaper();
@@ -678,6 +764,8 @@ async function boot() {
     el.saveBar.hidden = true;
   });
   el.zoomBtn.addEventListener('click', toggleZoom);
+  el.copyImage.addEventListener('click', copyPaperImage);
+  el.downloadImage.addEventListener('click', downloadPaperImage);
   $('btn-manage').addEventListener('click', () => openManage({ initialTab: 'hospitals' }));
   $('btn-backup').addEventListener('click', () => openManage({ initialTab: 'backup' }));
   el.updateBtn.addEventListener('click', () => checkUpdates({ silent: false }));
@@ -727,6 +815,7 @@ async function boot() {
 }
 
 window.__invoiceApp = {
+  paperPng: async () => (await paperToCanvas()).toDataURL('image/png'),
   state,
   get store() {
     return store;

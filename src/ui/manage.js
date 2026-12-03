@@ -31,7 +31,7 @@ export function openManage({ initialTab = 'hospitals', initialNew = null } = {})
   let selectedId = null;
   let isNew = Boolean(initialNew);
   let search = '';
-  let newDraft = initialNew ? { name: initialNew.name || '' } : null;
+  let newDraft = initialNew ? { name: initialNew.name || '', code: initialNew.code || '' } : null;
 
   const close = () => {
     document.removeEventListener('keydown', onKey);
@@ -105,13 +105,14 @@ export function openManage({ initialTab = 'hospitals', initialNew = null } = {})
 
   function buildDetail(selected) {
     if (!isNew && !selected) return '<div class="combo-empty">選一家醫院，或按左上角「＋ 新增」。</div>';
-    const d = selected || { name: newDraft?.name || '', note: '' };
+    const d = selected || { name: newDraft?.name || '', code: newDraft?.code || '', note: '' };
     const items = selected ? app.store.listItems(selected.id) : [];
 
     let html = '<h3 style="margin:0 0 12px;font-size:15px;color:#0b2a5b">' + (isNew ? '新增醫院' : '編輯醫院') + '</h3>';
     html +=
       '<div class="form-grid">' +
-      '<div class="full"><label for="m-name">醫院名稱</label><input id="m-name" type="text" value="' + escapeHtml(d.name) + '" placeholder="例如：嘉義長庚"></div>' +
+      '<div><label for="m-name">醫院名稱</label><input id="m-name" type="text" value="' + escapeHtml(d.name) + '" placeholder="例如：嘉義長庚"></div>' +
+      '<div><label for="m-code">醫院代碼</label><input id="m-code" type="text" value="' + escapeHtml(d.code || '') + '" placeholder="例如：A01" maxlength="24"></div>' +
       '<div class="full"><label for="m-note">發票備註（會顯示在編輯區下方當範本）</label><textarea id="m-note" rows="4" placeholder="例如：固定窗口、請款流程、聯絡人…">' + escapeHtml(d.note) + '</textarea></div>' +
       '</div>' +
       '<div class="detail-actions">' +
@@ -177,7 +178,7 @@ export function openManage({ initialTab = 'hospitals', initialNew = null } = {})
         } else if (act === 'new-hospital') {
           isNew = true;
           selectedId = null;
-          newDraft = { name: '' };
+          newDraft = { name: '', code: '' };
           render();
           setTimeout(() => $('m-name')?.focus(), 0);
         } else if (act === 'cancel-new') {
@@ -240,7 +241,7 @@ export function openManage({ initialTab = 'hospitals', initialNew = null } = {})
       $('m-name')?.focus();
       return;
     }
-    const data = { name, note: value('m-note') };
+    const data = { name, code: value('m-code'), note: value('m-note') };
     const wasNew = isNew;
     const saved = wasNew || !selected ? app.store.createHospital(data) : app.store.updateHospital(selected.id, data);
     if (!saved) {
@@ -332,7 +333,7 @@ function renderPrice() {
   if (!selectedId && hospitals.length) selectedId = hospitals[0].id;
   const selected = selectedId ? store.getHospital(selectedId) : null;
   const filtered = search
-    ? hospitals.filter((h) => [h.name, h.note].filter(Boolean).join(' ').toLowerCase().includes(search.toLowerCase()))
+    ? hospitals.filter((h) => [h.name, h.code, h.note].filter(Boolean).join(' ').toLowerCase().includes(search.toLowerCase()))
     : hospitals;
 
   const listHtml = filtered.length
@@ -360,7 +361,7 @@ function renderPrice() {
               '<td>' + escapeHtml(it.name) + '</td>' +
               '<td class="num">' + escapeHtml(formatPrice(it.price)) + '</td>' +
               '<td>' + formatDate(it.priceUpdatedAt) + '</td>' +
-              '<td><input class="price-note-input" data-id="' + it.id + '" value="' + escapeHtml(it.priceNote) + '" placeholder="這個品項的售價備註"></td>' +
+              '<td><input class="price-note-input" data-id="' + it.id + '" value="' + escapeHtml(it.priceNote) + '"></td>' +
               '</tr>',
           )
           .join('')
@@ -370,10 +371,10 @@ function renderPrice() {
       '<h3 style="margin:0 0 4px;font-size:15px;color:#0b2a5b">售價表・' + escapeHtml(selected.name) + '</h3>' +
       '<div class="price-meta">價格最後更新：' + formatDate(latest) + '</div>' +
       '<table class="price-table"><colgroup><col style="width:110px"><col><col style="width:100px"><col style="width:90px"><col style="width:180px"></colgroup>' +
-      '<thead><tr><th>商品型號</th><th>品名</th><th>含稅價格</th><th>更新日期</th><th>售價表備註</th></tr></thead>' +
+      '<thead><tr><th>商品型號</th><th>品名</th><th>含稅價格</th><th>更新日期</th><th>備註</th></tr></thead>' +
       '<tbody>' + rows + '</tbody></table>' +
       '<div class="price-notes">' +
-      '<div><label for="p-price-note">售價表備註</label><textarea id="p-price-note" rows="3" placeholder="這家醫院售價表的備註">' + escapeHtml(selected.priceNote) + '</textarea></div>' +
+      '<div><label for="p-price-note">備註</label><textarea id="p-price-note" rows="3">' + escapeHtml(selected.priceNote) + '</textarea></div>' +
       '<div class="invoice-ref"><b>發票備註</b><div>' + (escapeHtml(selected.note) || '（沒有發票備註）') + '</div></div>' +
       '</div>';
   }

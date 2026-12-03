@@ -43,6 +43,9 @@ jobs:
         run: |
           $version = node -p "require('./package.json').version"
           Compress-Archive -Path release/win-unpacked/* -DestinationPath "release/InvoiceHelper-$version-fast.zip" -CompressionLevel Optimal
+          $zip = Get-ChildItem "release/InvoiceHelper-$version-fast.zip"
+          $zhash = (Get-FileHash $zip.FullName -Algorithm SHA256).Hash.ToLower()
+          "$zhash  $($zip.Name)" | Out-File -FilePath release/SHA256SUMS.txt -Append -Encoding ascii
 
       - name: Publish release
         uses: softprops/action-gh-release@v2

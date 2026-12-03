@@ -8,6 +8,7 @@ contextBridge.exposeInMainWorld('invoiceAPI', {
   importDb: () => ipcRenderer.invoke('db:import'),
   info: () => ipcRenderer.invoke('app:info'),
   reveal: () => ipcRenderer.invoke('app:reveal'),
+  copyImage: (dataUrl) => ipcRenderer.invoke('app:copy-image', dataUrl),
   checkUpdate: () => ipcRenderer.invoke('update:check'),
   downloadUpdate: () => ipcRenderer.invoke('update:download'),
   applyUpdate: () => ipcRenderer.invoke('update:apply'),

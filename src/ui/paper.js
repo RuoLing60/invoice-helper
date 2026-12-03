@@ -110,7 +110,7 @@ function head3(date, buyer) {
 
 function foot() {
   return `<div class="pp-foot">
-    <span class="pp-note-text">*應稅、零稅率、免稅之銷售額應分別開立統一發票，並應於各該欄打「✓」。</span>
+    <span class="pp-foot-note">*應稅、零稅率、免稅之銷售額應分別開立統一發票，並應於各該欄打「✓」。</span>
     <span class="pp-copy">第 一 聯　存 根 聯</span>
   </div>`;
 }

@@ -53,9 +53,9 @@ export function openUpdateDialog(info) {
     mainBtn.disabled = true;
     status.textContent = '目前使用的已經是最新版本。';
   } else if (!info.hasAsset) {
-    mainBtn.textContent = '這個版本沒有 exe';
+    mainBtn.textContent = '這個版本沒有更新檔';
     mainBtn.disabled = true;
-    status.textContent = 'Release 沒有附 exe，請到 Release 頁面查看。';
+    status.textContent = 'Release 沒有附這個版本需要的檔案，請到 Release 頁面查看。';
   } else {
     mainBtn.textContent = '下載並更新';
     status.textContent = '下載完成後會關閉程式、換成新版並自動重新開啟；醫院與品項資料不會動。';
@@ -96,11 +96,11 @@ export function openUpdateDialog(info) {
   async function applyNow() {
     const ok = await confirmDialog({
       title: '套用更新',
-      message: '會把 v' + info.latest + ' 複製到同一個資料夾。之後請關閉本程式，再雙擊新的 exe（資料不會動）。要繼續嗎？',
-      okText: '放到資料夾',
+      message: '程式會自動關閉、把 v' + info.latest + ' 覆蓋到原本的資料夾，然後重新開啟。醫院與品項資料不會動。要繼續嗎？',
+      okText: '更新並重開',
     });
     if (!ok) return;
-    status.textContent = '正在把新版放到資料夾…';
+    status.textContent = '正在準備新版（解壓縮可能需要一點時間）…';
     mainBtn.disabled = true;
     try {
       if (window.__invoiceApp?.persistNow) await window.__invoiceApp.persistNow();
@@ -113,10 +113,16 @@ export function openUpdateDialog(info) {
       }
       applied = true;
       downloaded = false;
+      progress.hidden = true;
+      if (r.auto) {
+        mainBtn.disabled = true;
+        mainBtn.textContent = '正在重新開啟…';
+        status.textContent = '已開始更新，程式會自動關閉並重新開啟，請稍等…';
+        return;
+      }
       mainBtn.disabled = false;
       mainBtn.textContent = '關閉程式';
-      status.textContent = '新版已放到：' + r.path + '\n請關閉本程式，再雙擊新的 exe。';
-      progress.hidden = true;
+      status.textContent = '新版已放到：' + (r.path || '') + '\n請關閉本程式，再雙擊新的 exe。';
     } catch (err) {
       mainBtn.disabled = false;
       status.textContent = '更新失敗：' + (err?.message || err);

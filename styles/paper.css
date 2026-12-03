@@ -130,9 +130,9 @@
 .pp-note { padding: 0 !important; vertical-align: top; }
 .pp-note-inner { display: flex; flex-direction: column; min-height: 100%; }
 .pp-note-text {
-  min-height: 45px; padding: 3px 5px;
+  min-height: 45px; padding: 4px 6px;
   font-family: "DFKai-SB", "標楷體", "KaiTi", serif; color: #1d4ed8;
-  font-size: 10px; line-height: 1.35; white-space: pre-wrap; overflow-wrap: anywhere;
+  font-size: 14px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere;
 }
 .pp-note-band {
   height: 22px; line-height: 21px; flex: none;
@@ -150,5 +150,5 @@
   margin: 9px 38px 0 36px; font-size: 9px;
 }
 .paper--3 .pp-foot { margin-left: 42px; margin-right: 42px; }
-.pp-note-text { font-size: 9px; letter-spacing: .01em; }
+.pp-foot-note { font-size: 9px; letter-spacing: .01em; }
 .pp-copy { font-size: 11px; font-weight: 700; letter-spacing: .15em; white-space: nowrap; }

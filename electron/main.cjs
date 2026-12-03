@@ -1,5 +1,5 @@
 // Electron 主程序：視窗、SQLite 檔讀寫、備份、匯出／匯入
-const { app, BrowserWindow, ipcMain, dialog, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, clipboard, nativeImage, ClipboardItem } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 const { createStorageService, isSqlite } = require('./storage.cjs');
@@ -141,6 +141,23 @@ ipcMain.handle('db:import', async () => {
   return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
 });
 
+ipcMain.handle('app:copy-image', async (_event, dataUrl) => {
+  if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/png')) throw new Error('圖片資料格式不正確');
+  const image = nativeImage.createFromDataURL(dataUrl);
+  if (image.isEmpty()) throw new Error('圖片建立失敗');
+  const base64 = dataUrl.slice(dataUrl.indexOf(',') + 1);
+  const blob = new Blob([Buffer.from(base64, 'base64')], { type: 'image/png' });
+  if (typeof clipboard.write === 'function' && typeof ClipboardItem === 'function') {
+    await clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+    return true;
+  }
+  if (typeof clipboard.writeImage === 'function') {
+    clipboard.writeImage(image);
+    return true;
+  }
+  throw new Error('這個 Electron 版本不支援圖片剪貼簿');
+});
+
 ipcMain.handle('app:info', () => {
   const info = service ? service.info() : { dbPath: '', dataDir: '', fallbackReason: '' };
   return { ...info, platform: 'electron', packaged: app.isPackaged, version: app.getVersion() };
@@ -164,14 +181,26 @@ ipcMain.handle('update:download', async () => {
   }
 });
 
-ipcMain.handle('update:apply', () => {
+ipcMain.handle('update:apply', async () => {
   if (!updater) return { ok: false, error: '更新服務尚未就緒' };
-  return updater.apply();
+  try {
+    const result = updater.apply();
+    if (result.ok && result.auto) setTimeout(() => app.quit(), 1200);
+    return result;
+  } catch (err) {
+    return { ok: false, error: err.message || String(err) };
+  }
 });
 
-ipcMain.handle('debug:apply-file', (_event, file) => {
+ipcMain.handle('debug:apply-file', async (_event, file) => {
   if (!process.env.INVOICE_DEBUG_PORT || !updater) return { ok: false };
-  return updater.applyFile(file);
+  try {
+    const result = updater.applyFile(file);
+    if (result.ok && result.auto) setTimeout(() => app.quit(), 1200);
+    return result;
+  } catch (err) {
+    return { ok: false, error: err.message || String(err) };
+  }
 });
 
 ipcMain.handle('update:open', (_event, page) => {
