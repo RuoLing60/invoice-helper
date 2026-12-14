@@ -62,11 +62,12 @@ test('刪除醫院會連品項一起刪', () => {
 
 test('搜尋：醫院名稱、品項型號', () => {
   const hospitals = [
-    { name: '嘉義陽明', note: '', lastUsedAt: '2026-12-02T00:00:00.000Z' },
-    { name: '嘉義長庚', note: '', lastUsedAt: '' },
-    { name: '台北榮總', note: '', lastUsedAt: '' },
+    { name: '嘉義陽明', code: '4004', note: '', lastUsedAt: '2026-12-02T00:00:00.000Z' },
+    { name: '嘉義長庚', code: '1234', note: '', lastUsedAt: '' },
+    { name: '台北榮總', code: '', note: '', lastUsedAt: '' },
   ];
-  assert.equal(rankHospitals(hospitals, '嘉義')[0].name, '嘉義陽明');
+  assert.equal(rankHospitals(hospitals, '嘉義')[0].name, '嘉義長庚');
+  assert.deepEqual(rankHospitals(hospitals, '').map((h) => h.code), ['1234', '4004', '']);
   const items = [
     { model: 'ZZZ-2', name: 'B', lastUsedAt: '', useCount: 1 },
     { model: 'ASH4250-01', name: 'A', lastUsedAt: '', useCount: 2 },
