@@ -78,7 +78,7 @@
 .al-title { font-size: 21px; font-weight: 800; letter-spacing: .03em; line-height: 1.35; white-space: nowrap; }
 .al-date-line { margin-top: 12px; font-size: 13px; font-weight: 600; display: flex; justify-content: center; align-items: center; gap: 2px; white-space: nowrap; }
 .al-date-input {
-  font: inherit; color: inherit; background: transparent; border: 0; padding: 0 3px; width: 152px;
+  font: inherit; color: #1d4ed8; background: transparent; border: 0; padding: 0 3px; width: 152px;
   text-align: left; outline: none; height: 20px;
 }
 .al-date-input:focus { box-shadow: 0 0 0 2px rgba(47, 107, 255, .35); border-radius: 3px; background: #f7faff; }
@@ -95,13 +95,13 @@
 .al-row td, .al-blank td { height: 38px; }
 .al-c-type { width: 38px; } .al-c-date { width: 100px; } .al-c-number { width: 108px; }
 .al-c-qty { width: 48px; } .al-c-price { width: 58px; } .al-c-amount { width: 86px; } .al-c-tax { width: 74px; } .al-c-check { width: 30px; }
-.al-num { font-variant-numeric: tabular-nums; font-size: 13px; white-space: nowrap; }
-.al-name-cell { text-align: left !important; padding: 0 7px !important; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.al-check { font-size: 16px; font-weight: 700; color: #1d4ed8; }
+.al-num { font-variant-numeric: tabular-nums; font-size: 13px; white-space: nowrap; color: #1d4ed8; }
+.al-name-cell { text-align: left !important; padding: 0 7px !important; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #1d4ed8; }
+.al-check { font-size: 16px; font-weight: 700; }
 .al-total-row td { height: 32px; font-weight: 700; }
 .al-total-label { letter-spacing: .35em; }
 .al-inline {
-  width: 100%; height: 32px; border: 0; background: transparent; font: inherit; color: inherit;
+  width: 100%; height: 32px; border: 0; background: transparent; font: inherit; color: #1d4ed8;
   text-align: center; outline: none; padding: 0 1px;
 }
 .al-inline:focus { box-shadow: 0 0 0 2px rgba(47, 107, 255, .4) inset; border-radius: 2px; background: #f2f7ff; }
@@ -142,13 +142,13 @@ select.al-inline { appearance: none; -webkit-appearance: none; cursor: pointer; 
 /* 蓋過 app.css 的通用 input[type=text] 外框，讓預覽上的編輯欄位融入表格 */
 input.al-date-input {
   width: 152px; height: 22px; padding: 0 3px; border: 0; border-radius: 0;
-  background: transparent; box-shadow: none; font: inherit; color: inherit; text-align: left; outline: none;
+  background: transparent; box-shadow: none; font: inherit; color: #1d4ed8; text-align: left; outline: none;
 }
 input.al-date-input:focus { box-shadow: 0 0 0 2px rgba(47, 107, 255, .35); border-radius: 3px; background: #f7faff; }
 input.al-inline, select.al-inline {
   width: 100%; height: 30px; padding: 0 1px; border: 0; border-radius: 0;
-  background: transparent; box-shadow: none; font: inherit; color: inherit; text-align: center; outline: none;
+  background: transparent; box-shadow: none; font: inherit; color: #1d4ed8; text-align: center; outline: none;
 }
 input.al-inline:focus { box-shadow: 0 0 0 2px rgba(47, 107, 255, .4) inset; border-radius: 2px; background: #f2f7ff; }
 select.al-inline { appearance: none; -webkit-appearance: none; cursor: pointer; text-align-last: center; }
-.al-buyer-name { margin-left: 2px; font-weight: 700; letter-spacing: 0; white-space: nowrap; }
+.al-buyer-name { margin-left: 2px; font-weight: 700; letter-spacing: 0; white-space: nowrap; color: #1d4ed8; }

@@ -450,6 +450,7 @@ function bindPrice(selected) {
   if (note && selected) {
     note.addEventListener('change', () => {
       app.store.setHospitalPriceNote(selected.id, note.value);
+      app.syncFromStore();
       app.persistNow();
     });
   }

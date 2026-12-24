@@ -97,3 +97,16 @@ test('折讓預覽：買受人名稱顯示醫院名，其他買受人欄位與�
   assert.match(html, /聯絡地址：<\/span><i><\/i>/);
   assert.doesNotMatch(html, /al-seller-value">[^<]+</);
 });
+test('折讓預覽：有內容的列也不打勾，填寫資料欄位有對應樣式', () => {
+  const html = renderAllowancePaper({
+    rows: [{ key: 'a_1', model: 'ASC4250-01', name: '服務費', qty: 2, excl: 108, tax: 5, gross: 113, invType: '三', invDate: '2026/12/24', invNumber: 'AB12345678' }],
+    dateText: '2026年12月24日',
+    totals: { excl: 108, tax: 5 },
+    buyer: '長庚醫院',
+  });
+  // 表頭的「（打✓處）」是固定格式文字；資料列的應稅／零稅率／免稅格不得有任何勾選
+  assert.doesNotMatch(html, /<td class="al-check">[^<]+<\/td>/);
+  assert.match(html, /class="al-name-cell">服務費<\/td>/);
+  assert.match(html, /class="al-num">108<\/td>/);
+  assert.match(html, /class="al-buyer-name">長庚醫院<\/span>/);
+});

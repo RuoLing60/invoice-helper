@@ -60,8 +60,7 @@ export function renderAllowancePaper({ rows = [], dateText = '', totals = { excl
       '<td class="al-num"></td>' +
       '<td class="al-num">' + (has ? formatInt(row.excl) : '') + '</td>' +
       '<td class="al-num">' + (has ? formatInt(row.tax) : '') + '</td>' +
-      '<td class="al-check">' + (has ? '✓' : '') + '</td>' +
-      '<td class="al-check"></td><td class="al-check"></td>' +
+      '<td class="al-check"></td><td class="al-check"></td><td class="al-check"></td>' +
       '</tr>'
     );
   }

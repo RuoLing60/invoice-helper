@@ -31,6 +31,7 @@ const el = {
   priceMode: $('price-mode'),
   priceHint: $('price-hint'),
   noteTemplate: $('note-template'),
+  priceNoteTemplate: $('price-note-template'),
   invoiceNote: $('invoice-note'),
   summary: $('summary'),
   paper: $('paper'),
@@ -335,9 +336,11 @@ function renderNoteTemplate() {
   if (!el.noteTemplate) return;
   if (!h) {
     el.noteTemplate.textContent = '選醫院後會顯示醫院備註';
+    if (el.priceNoteTemplate) el.priceNoteTemplate.textContent = '選醫院後會顯示醫院備註';
     return;
   }
   el.noteTemplate.textContent = h.note || '（這家醫院沒有備註）';
+  if (el.priceNoteTemplate) el.priceNoteTemplate.textContent = h.priceNote || '（這家醫院沒有備註）';
 }
 
 // ---------- 試算與畫面 ----------
