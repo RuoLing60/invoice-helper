@@ -7,13 +7,14 @@
 <title>開發票小幫手</title>
 <link rel="stylesheet" href="styles/app.css">
 <link rel="stylesheet" href="styles/paper.css">
+<link rel="stylesheet" href="styles/allowance.css">
 </head>
 <body>
 <header class="topbar">
   <div class="topbar-in">
     <div class="brand">
       <h1>開發票小幫手</h1>
-      <span class="brand-sub">二聯式・三聯式</span>
+      <span class="brand-sub">二聯式・三聯式・折讓單</span>
     </div>
     <div class="top-actions">
       <span class="app-version" id="app-version"></span>
@@ -25,7 +26,7 @@
 </header>
 
 <main class="wrap">
-  <section class="mode-pick" role="radiogroup" aria-label="發票種類">
+  <section class="mode-pick" role="radiogroup" aria-label="單據種類">
     <label class="mode-card" id="mode-2-card">
       <input type="radio" name="form-mode" value="2" checked>
       <span class="mode-body"><b>二聯式發票</b><small>買方沒有統編</small></span>
@@ -34,9 +35,13 @@
       <input type="radio" name="form-mode" value="3">
       <span class="mode-body"><b>三聯式發票</b><small>買方有統編</small></span>
     </label>
+    <label class="mode-card" id="mode-allowance-card">
+      <input type="radio" name="form-mode" value="allowance">
+      <span class="mode-body"><b>折讓單</b><small>銷貨退回／折讓證明單</small></span>
+    </label>
   </section>
 
-  <div class="tool-grid">
+  <div class="tool-grid" id="tool-grid">
     <section class="card form-card">
       <div class="field">
         <label for="hospital-input">醫院</label>
@@ -49,7 +54,7 @@
         <p class="hint" id="hospital-hint">打兩個字就會跳出存過的醫院。</p>
       </div>
 
-      <div class="items">
+      <div class="items" id="invoice-section">
         <div class="items-head"><span>商品型號</span><span>品名</span><span class="c">數量</span><span class="c">單價</span><span></span></div>
         <div id="rows" class="rows"></div>
         <button id="add-row" class="btn add" type="button">＋ 再加一項</button>
@@ -61,6 +66,45 @@
         <p class="hint">品項數量不限；超過發票格數會自動往下延伸。</p>
       </div>
 
+      <div class="allowance-section" id="allowance-section" hidden>
+        <div class="allowance-draftbar">
+          <div class="draft-name-field">
+            <label for="allowance-draft-name">草稿名稱</label>
+            <input id="allowance-draft-name" type="text" maxlength="120" placeholder="留空會自動命名" autocomplete="off">
+          </div>
+          <div class="draft-buttons">
+            <button id="save-draft-btn" class="btn primary small" type="button">儲存草稿</button>
+            <button id="new-draft-btn" class="btn small" type="button">開新折讓單</button>
+            <button id="draft-list-btn" class="btn small" type="button">草稿清單<span id="draft-count"></span></button>
+          </div>
+        </div>
+        <div class="allowance-draft-status" id="allowance-draft-status">新草稿（尚未儲存）</div>
+
+        <div class="allowance-adv-row">
+          <label class="adv-toggle"><input type="checkbox" id="allowance-advanced-toggle"><span>進階合約折讓（帶入售價，依比例自動計算）</span></label>
+        </div>
+        <div class="allowance-adv-bar" id="allowance-advanced-bar" hidden>
+          <div class="adv-field"><label for="allowance-rate">折讓比例</label><div class="rate-wrap"><input id="allowance-rate" type="text" inputmode="decimal" value="1" autocomplete="off"><span>%</span></div></div>
+          <div class="adv-field"><label for="allowance-basis">比例基礎</label><select id="allowance-basis"><option value="incl">含稅售價</option><option value="excl">未稅售價</option></select></div>
+          <button id="allowance-import-all" class="btn small" type="button">帶入此醫院全部品項</button>
+          <p class="adv-note">每個品項：售價 × 數量 × 比例 → 含稅折讓，再自動換算未稅與稅額；手動改過金額的列不會被比例覆蓋。</p>
+        </div>
+
+        <div class="allowance-head">
+          <span>商品型號</span><span>品名</span><span>數量</span><span class="al-price-head">售價（含稅）</span>
+          <span>含稅金額（輔助）</span><span>未稅金額</span><span>營業稅額</span><span></span>
+        </div>
+        <div id="allowance-rows" class="allowance-rows"></div>
+        <button id="allowance-add-row" class="btn add" type="button">＋ 再加一項</button>
+        <p class="hint">折讓固定應稅 5%，全部整數元。直接改未稅、稅額或含稅金額，另外兩個會立即換算；「聯式、發票日期、發票號碼」在下方折讓證明單預覽直接填。</p>
+
+        <div class="allowance-totals">
+          <div class="al-total"><span>未稅合計</span><b id="al-total-excl">0</b><small>元</small></div>
+          <div class="al-total"><span>稅額合計</span><b id="al-total-tax">0</b><small>元</small></div>
+          <div class="al-total is-gross"><span>含稅合計</span><b id="al-total-gross">0</b><small>元</small></div>
+        </div>
+      </div>
+
       <div class="save-bar" id="save-bar" hidden>
         <div class="save-text" id="save-text"></div>
         <div class="save-actions">
@@ -70,7 +114,7 @@
       </div>
     </section>
 
-    <aside class="card summary">
+    <aside class="card summary" id="summary-card">
       <div id="summary" aria-live="polite"></div>
       <div class="note-block">
         <label for="invoice-note">備註</label>
@@ -85,7 +129,7 @@
 
   <section class="paper-wrap">
     <div class="paper-head">
-      <h2>發票示意圖</h2>
+      <h2 id="paper-title">發票示意圖</h2>
       <div class="paper-tools">
         <button id="copy-image" class="btn small" type="button">複製圖片</button>
         <button id="download-image" class="btn small" type="button">下載圖片</button>

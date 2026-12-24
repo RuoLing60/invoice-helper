@@ -25,7 +25,7 @@ await build({
 
 fs.copyFileSync(path.join(root, 'index.html'), path.join(dist, 'index.html'));
 fs.mkdirSync(path.join(dist, 'styles'), { recursive: true });
-for (const name of ['app.css', 'paper.css']) {
+for (const name of ['app.css', 'paper.css', 'allowance.css']) {
   fs.copyFileSync(path.join(root, 'styles', name), path.join(dist, 'styles', name));
 }
 
@@ -46,10 +46,11 @@ if (single) {
   const sqlJs = fs.readFileSync(path.join(dist, 'sql-wasm.js'), 'utf8');
   const wasmJs = fs.readFileSync(path.join(dist, 'wasm-data.js'), 'utf8');
   if (sqlJs.includes('</script')) throw new Error('sql-wasm.js 含有 </script>，無法內嵌');
-  const css = fs.readFileSync(path.join(root, 'styles', 'app.css'), 'utf8') + '\n' + fs.readFileSync(path.join(root, 'styles', 'paper.css'), 'utf8');
+  const css = fs.readFileSync(path.join(root, 'styles', 'app.css'), 'utf8') + '\n' + fs.readFileSync(path.join(root, 'styles', 'paper.css'), 'utf8') + '\n' + fs.readFileSync(path.join(root, 'styles', 'allowance.css'), 'utf8');
   let html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   html = html.replace('<link rel="stylesheet" href="styles/app.css">', '<style>' + css + '</style>');
   html = html.replace('<link rel="stylesheet" href="styles/paper.css">', '');
+  html = html.replace('<link rel="stylesheet" href="styles/allowance.css">', '');
   html = html.replace('<script src="sql-wasm.js"></script>', '<script>' + sqlJs + '</script>');
   html = html.replace('<script src="wasm-data.js"></script>', '<script>' + wasmJs + '</script>');
   html = html.replace('<script src="app.js"></script>', '<script>' + appJs + '</script>');

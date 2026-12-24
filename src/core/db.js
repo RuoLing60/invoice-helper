@@ -1,7 +1,7 @@
 // SQLite 資料層（sql.js 在瀏覽器與 Electron 都能跑）
 import { round2 } from './format.js';
 
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
 
 const nowIso = () => new Date().toISOString();
 
@@ -144,6 +144,39 @@ function migrate(db) {
     }
     db.run('PRAGMA user_version = 4');
   }
+
+  if (version < 5) {
+    db.run(`CREATE TABLE IF NOT EXISTS allowance_drafts (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL DEFAULT '',
+      hospital_id TEXT NOT NULL DEFAULT '',
+      hospital_name TEXT NOT NULL DEFAULT '',
+      payload TEXT NOT NULL DEFAULT '{}',
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    )`);
+    db.run('CREATE INDEX IF NOT EXISTS idx_allowance_drafts_updated ON allowance_drafts(updated_at)');
+    db.run('PRAGMA user_version = 5');
+  }
+}
+
+function mapAllowanceDraft(row) {
+  if (!row) return null;
+  let payload = {};
+  try {
+    payload = JSON.parse(row.payload || '{}');
+  } catch {
+    payload = {};
+  }
+  return {
+    id: row.id,
+    name: row.name || '',
+    hospitalId: row.hospital_id || '',
+    hospitalName: row.hospital_name || '',
+    payload,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
 }
 
 export class Store {
@@ -289,5 +322,42 @@ export class Store {
     const existing = this.findItem(data.hospitalId, data.model, data.name);
     if (existing) return this.updateItem(existing.id, data);
     return this.createItem(data);
+  }
+
+  listAllowanceDrafts() {
+    return all(this.db, 'SELECT * FROM allowance_drafts ORDER BY updated_at DESC, created_at DESC').map(mapAllowanceDraft);
+  }
+
+  getAllowanceDraft(id) {
+    return mapAllowanceDraft(one(this.db, 'SELECT * FROM allowance_drafts WHERE id = ?', [id]));
+  }
+
+  saveAllowanceDraft(data) {
+    const ts = nowIso();
+    const name = str(data.name, 120);
+    const hospitalId = str(data.hospitalId || '', 80);
+    const hospitalName = str(data.hospitalName || '', 80);
+    const payload = JSON.stringify(data.payload ?? {});
+    let id = data.id ? String(data.id) : '';
+    const exists = id ? one(this.db, 'SELECT id FROM allowance_drafts WHERE id = ?', [id]) : null;
+    if (exists) {
+      this.db.run(
+        'UPDATE allowance_drafts SET name = ?, hospital_id = ?, hospital_name = ?, payload = ?, updated_at = ? WHERE id = ?',
+        [name, hospitalId, hospitalName, payload, ts, id],
+      );
+    } else {
+      id = 'd_' + crypto.randomUUID();
+      this.db.run(
+        'INSERT INTO allowance_drafts (id, name, hospital_id, hospital_name, payload, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        [id, name, hospitalId, hospitalName, payload, ts, ts],
+      );
+    }
+    return this.getAllowanceDraft(id);
+  }
+
+  deleteAllowanceDraft(id) {
+    const before = this.getAllowanceDraft(id);
+    this.db.run('DELETE FROM allowance_drafts WHERE id = ?', [id]);
+    return before;
   }
 }

@@ -6,8 +6,9 @@ import { openStore } from './core/db.js';
 import { rankHospitals, rankItems } from './core/search.js';
 import { Combo } from './ui/combobox.js';
 import { renderPaper, escapeHtml } from './ui/paper.js';
-import { toast } from './ui/toast.js';
+import { toast, confirmDialog } from './ui/toast.js';
 import { openManage } from './ui/manage.js';
+import { createAllowance } from './ui/allowance-view.js';
 import { openUpdateDialog } from './ui/update.js';
 import html2canvas from 'html2canvas';
 import { createStorage } from './storage.js';
@@ -16,6 +17,11 @@ import pkg from '../package.json';
 const $ = (id) => document.getElementById(id);
 
 const el = {
+  toolGrid: $('tool-grid'),
+  invoiceSection: $('invoice-section'),
+  allowanceSection: $('allowance-section'),
+  summaryCard: $('summary-card'),
+  paperTitle: $('paper-title'),
   hospitalInput: $('hospital-input'),
   hospitalList: $('hospital-list'),
   hospitalClear: $('hospital-clear'),
@@ -32,7 +38,7 @@ const el = {
   zoomBtn: $('zoom-btn'),
   copyImage: $('copy-image'),
   downloadImage: $('download-image'),
-  modeCards: { 2: $('mode-2-card'), 3: $('mode-3-card') },
+  modeCards: { 2: $('mode-2-card'), 3: $('mode-3-card'), allowance: $('mode-allowance-card') },
   updateBtn: $('btn-update'),
   appVersion: $('app-version'),
   saveBar: $('save-bar'),
@@ -59,6 +65,7 @@ const state = {
 
 let store = null;
 let storage = null;
+let allowance = null;
 let saveTimer = null;
 let currentDay = new Date().toDateString();
 
@@ -265,6 +272,7 @@ function selectHospital(h) {
   state.hospitalId = h.id;
   state.items = store.listItems(h.id);
   store.touchHospital(h.id);
+  allowance?.onHospitalChanged();
   scheduleSave();
 
   el.hospitalInput.value = h.name;
@@ -279,11 +287,27 @@ function selectHospitalById(id) {
   if (h) selectHospital(h);
 }
 
+function setHospitalByIdForAllowance(id) {
+  const h = id ? store.getHospital(id) : null;
+  if (h) {
+    state.hospitalId = h.id;
+    state.items = store.listItems(h.id);
+    el.hospitalInput.value = h.name;
+    el.hospitalClear.hidden = false;
+  } else {
+    state.hospitalId = null;
+    state.items = [];
+    el.hospitalInput.value = '';
+    el.hospitalClear.hidden = true;
+  }
+}
+
 function detachHospital() {
   state.hospitalId = null;
   state.items = [];
   el.hospitalClear.hidden = true;
   for (const row of state.rows) row.itemId = null;
+  allowance?.onHospitalChanged();
   renderAll();
 }
 
@@ -318,13 +342,24 @@ function currentTotals() {
 }
 
 function renderModeUI() {
+  const isAllowance = state.mode === 'allowance';
   el.modeCards['2'].classList.toggle('is-on', state.mode === '2');
   el.modeCards['3'].classList.toggle('is-on', state.mode === '3');
+  el.modeCards.allowance.classList.toggle('is-on', isAllowance);
+  el.invoiceSection.hidden = isAllowance;
+  el.allowanceSection.hidden = !isAllowance;
+  el.summaryCard.hidden = isAllowance;
+  el.toolGrid.classList.toggle('allowance-mode', isAllowance);
+  el.paperTitle.textContent = isAllowance ? '折讓證明單預覽' : '發票示意圖';
   el.priceMode.hidden = state.mode !== '3';
   el.addRow.hidden = false;
   el.addRow.textContent = '＋ 再加一項';
   for (const row of state.rows) {
     row.el.querySelector('.del').disabled = false;
+  }
+  if (isAllowance) {
+    el.saveBar.hidden = true;
+    return;
   }
   el.priceHint.textContent =
     state.mode === '3'
@@ -344,6 +379,7 @@ function taxRowHtml(totals, is3) {
 }
 
 function renderSummary(totals) {
+  if (state.mode === 'allowance') return;
   const is3 = state.mode === '3';
   const overflow = totals.overflow;
   let title = is3 ? '三聯式：銷售額和稅額分開寫' : '二聯式：只寫含稅總計';
@@ -401,6 +437,10 @@ function renderSummary(totals) {
 }
 
 function renderPaperView(totals) {
+  if (state.mode === 'allowance') {
+    allowance?.renderPreview();
+    return;
+  }
   const date = invoiceDate();
   const lines = totals.lines.map((line, i) => ({
     ...line,
@@ -425,6 +465,10 @@ function newItemSignature() {
 }
 
 function renderSaveBar() {
+  if (state.mode === 'allowance') {
+    el.saveBar.hidden = true;
+    return;
+  }
   const h = currentHospital();
   if (!h) {
     el.saveBar.hidden = true;
@@ -479,16 +523,26 @@ function saveNewItems() {
 
 function renderAll() {
   renderModeUI();
-  const totals = currentTotals();
-  renderSummary(totals);
-  renderPaperView(totals);
+  if (state.mode === 'allowance') {
+    renderPaperView(null);
+  } else {
+    const totals = currentTotals();
+    renderSummary(totals);
+    renderPaperView(totals);
+  }
   renderSaveBar();
   renderHospitalHint();
   renderNoteTemplate();
+  allowance?.setVisible(state.mode === 'allowance');
 }
 
 function update() {
   renderModeUI();
+  if (state.mode === 'allowance') {
+    renderSaveBar();
+    allowance?.refreshDraftUI?.();
+    return;
+  }
   const totals = currentTotals();
   renderSummary(totals);
   renderPaperView(totals);
@@ -518,35 +572,71 @@ function setMode(next) {
 // ---------- 縮放 ----------
 
 function fitPaper() {
-  if (!el.paper.firstElementChild) return;
-  const width = state.mode === '3' ? 806 : 809;
+  const paper = el.paper.firstElementChild;
+  if (!paper) return;
+  const width = paper.offsetWidth || (state.mode === '3' ? 806 : 809);
   const base = Math.min(1, (el.paperScroll.clientWidth - 4) / width);
   const scale = state.zoom ? Math.max(1.25, base) : base;
   el.paper.style.zoom = String(Math.max(0.3, Math.round(scale * 1000) / 1000));
   el.zoomBtn.textContent = state.zoom ? '縮小' : '放大';
 }
 
+function freezePaperControls(source) {
+  const clone = source.cloneNode(true);
+  clone.querySelectorAll('input, select, textarea').forEach((node) => {
+    const cs = window.getComputedStyle(node);
+    const span = document.createElement('span');
+    span.className = 'preview-static ' + (node.className || '');
+    let text = '';
+    if (node.tagName === 'SELECT') text = node.options[node.selectedIndex]?.textContent || '';
+    else text = node.value || '';
+    span.textContent = text;
+    span.style.display = 'inline-block';
+    span.style.width = cs.width;
+    span.style.height = cs.height;
+    span.style.lineHeight = cs.lineHeight;
+    span.style.fontFamily = cs.fontFamily;
+    span.style.fontSize = cs.fontSize;
+    span.style.fontWeight = cs.fontWeight;
+    span.style.color = cs.color;
+    span.style.textAlign = cs.textAlign;
+    span.style.verticalAlign = 'middle';
+    span.style.whiteSpace = 'pre';
+    span.style.padding = '0';
+    span.style.border = '0';
+    span.style.background = 'transparent';
+    span.style.boxSizing = 'border-box';
+    node.replaceWith(span);
+  });
+  return clone;
+}
+
 async function paperToCanvas() {
-  const paper = el.paper.querySelector('.paper');
-  if (!paper) throw new Error('目前沒有發票');
-  const oldZoom = el.paper.style.zoom;
-  el.paper.style.zoom = '1';
+  const source = el.paper.querySelector('.paper');
+  if (!source) throw new Error('目前沒有可複製的單據');
+  if (document.fonts && document.fonts.ready) await document.fonts.ready;
+  const clone = freezePaperControls(source);
+  clone.style.zoom = '1';
+  const holder = document.createElement('div');
+  holder.style.cssText = 'position:fixed;left:0;top:0;z-index:-1;pointer-events:none;background:#fff;';
+  holder.appendChild(clone);
+  document.body.appendChild(holder);
   try {
-    if (document.fonts && document.fonts.ready) await document.fonts.ready;
-    return await html2canvas(paper, {
+    return await html2canvas(clone, {
       scale: 2,
       backgroundColor: '#ffffff',
       useCORS: true,
       logging: false,
-      width: paper.offsetWidth,
-      height: paper.offsetHeight,
+      width: clone.offsetWidth,
+      height: clone.offsetHeight,
     });
   } finally {
-    el.paper.style.zoom = oldZoom;
+    holder.remove();
   }
 }
 
 function paperFileName() {
+  if (state.mode === 'allowance' && allowance) return allowance.getExportFileName();
   const d = invoiceDate();
   const mode = state.mode === '3' ? '三聯' : '二聯';
   return '發票-' + mode + '-' + d.year + String(d.month).padStart(2, '0') + d.day2 + '.png';
@@ -575,7 +665,7 @@ async function copyPaperImage() {
       copied = true;
     }
     if (!copied) throw new Error('這個瀏覽器不支援複製圖片，請用下載');
-    toast('發票圖片已複製到剪貼簿');
+    toast((state.mode === 'allowance' ? '折讓單' : '發票') + '圖片已複製到剪貼簿');
   } catch (error) {
     toast('複製失敗：' + (error.message || error));
   } finally {
@@ -600,7 +690,7 @@ async function downloadPaperImage() {
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    toast('已下載發票圖片');
+    toast('已下載' + (state.mode === 'allowance' ? '折讓單' : '發票') + '圖片');
   } catch (error) {
     toast('下載失敗：' + (error.message || error));
   } finally {
@@ -660,6 +750,7 @@ async function replaceDatabase(bytes) {
     state.hospitals = store.listHospitals();
     await persistNow();
     renderAll();
+    allowance?.refreshDraftUI?.();
     toast('已匯入資料庫');
     return true;
   } catch (err) {
@@ -814,6 +905,21 @@ async function boot() {
     if (store && storage) storage.save(store.exportBytes());
   });
 
+  allowance = createAllowance({
+    getStore: () => store,
+    getHospitalId: () => state.hospitalId,
+    getHospital: () => currentHospital(),
+    getItems: () => state.items,
+    getPaperEl: () => el.paper,
+    onPreviewChanged: () => requestAnimationFrame(fitPaper),
+    persistNow,
+    toast,
+    confirmDialog,
+    setHospitalById: setHospitalByIdForAllowance,
+    requestRenderAll: () => renderAll(),
+  });
+  allowance.init();
+
   state.hospitals = store.listHospitals();
   renderAll();
   renderVersion();
@@ -843,6 +949,9 @@ window.__invoiceApp = {
   },
   get storage() {
     return storage;
+  },
+  get allowance() {
+    return allowance;
   },
   openManage: (opts) => openManage(opts),
   syncFromStore,

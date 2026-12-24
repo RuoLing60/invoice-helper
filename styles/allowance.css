@@ -1,0 +1,153 @@
+/* 折讓單分頁與折讓證明單預覽 */
+.mode-pick { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.tool-grid.allowance-mode { grid-template-columns: minmax(0, 1fr); }
+.tool-grid.allowance-mode .summary { display: none; }
+
+.allowance-section { margin-top: 2px; }
+.allowance-draftbar {
+  display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap;
+  padding: 11px 12px; background: #f7faff; border: 1px solid #dbe6f7; border-radius: 11px;
+}
+.draft-name-field { flex: 1 1 240px; min-width: 180px; }
+.draft-name-field label { display: block; font-size: 11.5px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+.draft-name-field input { height: 34px; font-size: 12.5px; }
+.draft-buttons { display: flex; gap: 6px; flex-wrap: wrap; }
+.allowance-draft-status { min-height: 18px; margin: 6px 2px 10px; font-size: 11.5px; color: var(--muted); }
+.allowance-draft-status.is-dirty { color: #a05a00; }
+.allowance-draft-status.is-saved { color: var(--green); }
+
+.allowance-head, .arow {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr) 112px 122px 110px 104px 30px;
+  gap: 8px; align-items: center;
+}
+.allowance-head { font-size: 11.5px; color: var(--muted); padding: 0 2px 6px; }
+.allowance-rows { display: flex; flex-direction: column; gap: 8px; }
+.arow input[type="text"] { height: 36px; font-size: 12.5px; padding: 0 9px; }
+.arow .al-model {
+  background-image: url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%236b7c94' stroke-width='1.6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 7px center; background-size: 10px; padding-right: 22px;
+}
+.arow .al-amount { text-align: right; font-variant-numeric: tabular-nums; }
+.arow .qty-stepper .qty { height: 34px; }
+.arow .al-del {
+  width: 30px; height: 30px; border: 1px solid transparent; background: transparent; border-radius: 8px;
+  color: #8a99ae; font-size: 18px; line-height: 1;
+}
+.arow .al-del:hover { background: #fdeceb; color: var(--red); border-color: #f6cdc8; }
+.allowance-section .btn.add { margin-top: 10px; }
+.allowance-totals {
+  display: flex; justify-content: flex-end; align-items: baseline; gap: 22px; flex-wrap: wrap;
+  margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line);
+}
+.al-total { display: flex; align-items: baseline; gap: 5px; font-size: 12px; color: var(--muted); }
+.al-total b { font-size: 19px; color: var(--navy); font-variant-numeric: tabular-nums; }
+.al-total small { font-size: 11px; color: var(--muted); }
+.al-total.is-gross b { font-size: 23px; color: var(--blue); }
+
+/* 草稿清單 */
+.draft-modal { width: min(720px, 100%); }
+.draft-modal-body { padding: 16px 20px 20px; overflow: auto; display: flex; flex-direction: column; gap: 10px; }
+.draft-card {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  border: 1px solid var(--line); border-radius: 11px; padding: 11px 12px; background: #fff;
+}
+.draft-card.is-current { border-color: #b9cdf4; background: #f6f9ff; }
+.draft-main { min-width: 0; }
+.draft-title { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--navy); }
+.draft-title b { overflow-wrap: anywhere; }
+.draft-current { font-size: 10.5px; color: var(--blue); background: var(--blue-soft); border-radius: 5px; padding: 1px 6px; white-space: nowrap; }
+.draft-meta { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
+.draft-totals { font-size: 11.5px; color: #44546c; margin-top: 3px; font-variant-numeric: tabular-nums; }
+.draft-actions { display: flex; gap: 6px; flex: none; }
+.draft-empty { padding: 28px 12px; text-align: center; color: var(--muted); font-size: 12.5px; line-height: 1.8; }
+
+/* 折讓證明單（圖一格式；原開立發票單位／買受人欄位保留但全部留白） */
+.paper--allowance {
+  width: 900px; padding: 30px 38px 24px 34px;
+  font-family: "MingLiU", "PMingLiU", "Songti SC", serif;
+  color: #111; background: #fff;
+}
+.al-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; }
+.al-seller-table { border-collapse: collapse; table-layout: fixed; width: 360px; font-size: 12px; font-weight: 700; flex: none; }
+.al-seller-table td { border: 1px solid #111; padding: 0 4px; line-height: 1.25; }
+.al-seller-side { width: 24px; text-align: center; font-size: 12px; line-height: 1.35; padding: 1px 0 !important; }
+.al-seller-label { width: 76px; text-align: center; font-size: 10.5px; line-height: 1.2; padding: 2px 2px !important; }
+.al-seller-value { height: 26px; }
+.al-heading { flex: 1; min-width: 0; text-align: center; padding-top: 4px; }
+.al-title { font-size: 21px; font-weight: 800; letter-spacing: .03em; line-height: 1.35; white-space: nowrap; }
+.al-date-line { margin-top: 12px; font-size: 13px; font-weight: 600; display: flex; justify-content: center; align-items: center; gap: 2px; white-space: nowrap; }
+.al-date-input {
+  font: inherit; color: inherit; background: transparent; border: 0; padding: 0 3px; width: 152px;
+  text-align: left; outline: none; height: 20px;
+}
+.al-date-input:focus { box-shadow: 0 0 0 2px rgba(47, 107, 255, .35); border-radius: 3px; background: #f7faff; }
+
+.al-body { display: flex; gap: 7px; align-items: stretch; margin-top: 14px; }
+.al-table-wrap { flex: 1; min-width: 0; }
+.al-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 12.5px; }
+.al-table th, .al-table td { border: 1px solid #111; text-align: center; padding: 0 3px; vertical-align: middle; line-height: 1.25; }
+.al-group-row th { font-size: 13px; font-weight: 800; height: 28px; }
+.al-group-row small { font-size: 9px; font-weight: 600; }
+.al-sub-row th { height: 52px; font-size: 12.5px; font-weight: 700; }
+.al-sub-row small { font-size: 8.5px; font-weight: 500; }
+.al-vertical { writing-mode: vertical-rl; text-orientation: upright; display: inline-block; line-height: 1.1; letter-spacing: .02em; }
+.al-row td, .al-blank td { height: 38px; }
+.al-c-type { width: 38px; } .al-c-date { width: 100px; } .al-c-number { width: 108px; }
+.al-c-qty { width: 48px; } .al-c-price { width: 58px; } .al-c-amount { width: 86px; } .al-c-tax { width: 74px; } .al-c-check { width: 30px; }
+.al-num { font-variant-numeric: tabular-nums; font-size: 13px; white-space: nowrap; }
+.al-name-cell { text-align: left !important; padding: 0 7px !important; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.al-check { font-size: 16px; font-weight: 700; color: #1d4ed8; }
+.al-total-row td { height: 32px; font-weight: 700; }
+.al-total-label { letter-spacing: .35em; }
+.al-inline {
+  width: 100%; height: 32px; border: 0; background: transparent; font: inherit; color: inherit;
+  text-align: center; outline: none; padding: 0 1px;
+}
+.al-inline:focus { box-shadow: 0 0 0 2px rgba(47, 107, 255, .4) inset; border-radius: 2px; background: #f2f7ff; }
+select.al-inline { appearance: none; -webkit-appearance: none; cursor: pointer; text-align-last: center; }
+.al-copy-note {
+  writing-mode: vertical-rl; text-orientation: upright; flex: none;
+  font-size: 12px; font-weight: 600; line-height: 1.5; letter-spacing: .12em; white-space: nowrap; padding-top: 4px;
+}
+.al-buyer-block { margin-top: 14px; font-size: 13px; font-weight: 700; line-height: 2.05; position: relative; padding-right: 170px; }
+.al-buyer-line { display: flex; align-items: baseline; white-space: nowrap; }
+.al-buyer-line i { display: inline-block; flex: none; width: 1px; }
+.al-sign { position: absolute; right: 14px; top: 24px; font-size: 11px; font-weight: 500; color: #333; letter-spacing: .04em; }
+.al-footer { margin-top: 30px; font-size: 11.5px; font-weight: 600; letter-spacing: .02em; }
+.preview-static { white-space: pre; vertical-align: middle; }
+/* 進階合約折讓：開啟後才顯示售價欄，比例列可帶入整家醫院品項 */
+.al-price-head, .arow .al-price { display: none; }
+.allowance-section.is-advanced .allowance-head,
+.allowance-section.is-advanced .arow {
+  grid-template-columns: 122px minmax(0, 1fr) 104px 98px 118px 106px 98px 30px;
+}
+.allowance-section.is-advanced .al-price-head { display: inline; }
+.allowance-section.is-advanced .arow .al-price { display: block; text-align: right; font-variant-numeric: tabular-nums; }
+.allowance-adv-row { display: flex; align-items: center; margin: 0 2px 10px; }
+.adv-toggle { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 600; color: #34445c; cursor: pointer; }
+.adv-toggle input { width: 16px; height: 16px; accent-color: var(--blue); }
+.allowance-adv-bar {
+  display: flex; align-items: flex-end; flex-wrap: wrap; gap: 10px 12px;
+  padding: 11px 12px; margin-bottom: 12px; background: #f6f9ff; border: 1px solid #cfe0ff; border-radius: 11px;
+}
+.allowance-adv-bar[hidden] { display: none; }
+.adv-field { display: flex; flex-direction: column; gap: 4px; }
+.adv-field label { font-size: 11px; color: var(--muted); font-weight: 600; }
+.rate-wrap { display: flex; align-items: center; gap: 4px; }
+.rate-wrap input { width: 72px; height: 34px; text-align: right; padding: 0 8px; }
+.allowance-adv-bar select { height: 34px; border: 1px solid var(--line); border-radius: 9px; padding: 0 8px; background: #fff; font: inherit; font-size: 12.5px; color: var(--ink); }
+.allowance-adv-bar .btn { height: 34px; }
+.adv-note { flex: 1 1 100%; margin: 0; font-size: 11.5px; color: var(--muted); line-height: 1.55; }
+/* 蓋過 app.css 的通用 input[type=text] 外框，讓預覽上的編輯欄位融入表格 */
+input.al-date-input {
+  width: 152px; height: 22px; padding: 0 3px; border: 0; border-radius: 0;
+  background: transparent; box-shadow: none; font: inherit; color: inherit; text-align: left; outline: none;
+}
+input.al-date-input:focus { box-shadow: 0 0 0 2px rgba(47, 107, 255, .35); border-radius: 3px; background: #f7faff; }
+input.al-inline, select.al-inline {
+  width: 100%; height: 30px; padding: 0 1px; border: 0; border-radius: 0;
+  background: transparent; box-shadow: none; font: inherit; color: inherit; text-align: center; outline: none;
+}
+input.al-inline:focus { box-shadow: 0 0 0 2px rgba(47, 107, 255, .4) inset; border-radius: 2px; background: #f2f7ff; }
+select.al-inline { appearance: none; -webkit-appearance: none; cursor: pointer; text-align-last: center; }
