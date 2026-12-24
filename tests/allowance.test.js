@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import initSqlJs from 'sql.js';
-import { calcFromExcl, calcFromTax, calcFromGross, calcContractAllowance, sumAllowance } from '../src/core/allowance.js';
+import { calcFromExcl, calcFromTax, calcFromGross, calcContractAllowance, sumAllowance, scaleAllowanceForQty } from '../src/core/allowance.js';
 import { openStore } from '../src/core/db.js';
 import { renderAllowancePaper } from '../src/ui/allowance-paper.js';
 
@@ -109,4 +109,28 @@ test('折讓預覽：有內容的列也不打勾，填寫資料欄位有對應�
   assert.match(html, /class="al-name-cell">服務費<\/td>/);
   assert.match(html, /class="al-num">108<\/td>/);
   assert.match(html, /class="al-buyer-name">長庚醫院<\/span>/);
+});
+test('手動折讓：數量 1→2 時含稅 37,000 變 74,000、未稅與稅額同步倍數，回到 1 還原', () => {
+  const row = { ...calcFromGross(37000), amountBasis: 'gross' };
+  assert.deepEqual(row, { excl: 35238, tax: 1762, gross: 37000, amountBasis: 'gross' });
+  const doubled = scaleAllowanceForQty(row, 1, 2);
+  assert.deepEqual(doubled, { excl: 70476, tax: 3524, gross: 74000 });
+  const tripled = scaleAllowanceForQty({ ...row, ...doubled }, 2, 3);
+  assert.deepEqual(tripled, { excl: 105714, tax: 5286, gross: 111000 });
+  const back = scaleAllowanceForQty({ ...row, ...doubled }, 2, 1);
+  assert.deepEqual(back, { excl: 35238, tax: 1762, gross: 37000 });
+});
+
+test('手動折讓：含稅 3,700 的數量倍數', () => {
+  const row = { ...calcFromGross(3700), amountBasis: 'gross' };
+  assert.deepEqual(scaleAllowanceForQty(row, 1, 2), { excl: 7048, tax: 352, gross: 7400 });
+  assert.deepEqual(scaleAllowanceForQty({ ...row, ...scaleAllowanceForQty(row, 1, 2) }, 2, 3), { excl: 10571, tax: 529, gross: 11100 });
+});
+
+test('手動折讓：照最後編輯欄位縮放（未稅、稅額）', () => {
+  const exclRow = { ...calcFromExcl(3524), amountBasis: 'excl' };
+  assert.deepEqual(scaleAllowanceForQty(exclRow, 1, 2), { excl: 7048, tax: 352, gross: 7400 });
+  const taxRow = { ...calcFromTax(3524, 180), amountBasis: 'tax' };
+  assert.deepEqual(scaleAllowanceForQty(taxRow, 1, 2), { excl: 7048, tax: 360, gross: 7408 });
+  assert.deepEqual(scaleAllowanceForQty({ excl: 0, tax: 0, gross: 0, amountBasis: 'gross' }, 1, 3), { excl: 0, tax: 0, gross: 0 });
 });

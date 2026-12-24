@@ -3,7 +3,7 @@ import { Combo } from './combobox.js';
 import { rankItems } from '../core/search.js';
 import { escapeHtml } from './paper.js';
 import { renderAllowancePaper } from './allowance-paper.js';
-import { calcFromExcl, calcFromTax, calcFromGross, calcContractAllowance, sumAllowance, wholeYuan } from '../core/allowance.js';
+import { calcFromExcl, calcFromTax, calcFromGross, calcContractAllowance, sumAllowance, scaleAllowanceForQty, wholeYuan } from '../core/allowance.js';
 import { formatInt, formatPrice, formatQty, parseMoney, toInputNumber } from '../core/format.js';
 
 const byId = (id) => document.getElementById(id);
@@ -54,6 +54,8 @@ function cleanRow(data = {}) {
     model: String(data.model ?? '').toUpperCase(),
     name: String(data.name ?? ''),
     qty: normalizeQty(data.qty),
+    amountQty: normalizeQty(data.amountQty ?? data.qty),
+    amountBasis: data.amountBasis === 'excl' || data.amountBasis === 'tax' ? data.amountBasis : 'gross',
     excl: wholeYuan(data.excl),
     tax: wholeYuan(data.tax),
     gross: wholeYuan(data.gross),
@@ -171,6 +173,26 @@ export function createAllowance(ctx) {
   function applyRowAuto(row) {
     if (!row || !state.advanced) return;
     const res = calcContractAllowance(row.price, row.qty, state.rate, state.basis);
+    row.excl = res.excl;
+    row.tax = res.tax;
+    row.gross = res.gross;
+    row.amountBasis = 'gross';
+    row.amountQty = normalizeQty(row.qty);
+    setAmountInputs(row);
+  }
+
+  function applyQuantityChange(row, qtyValue) {
+    const nextQty = normalizeQty(qtyValue);
+    const prevQty = normalizeQty(row.amountQty ?? row.qty ?? 1);
+    row.qty = nextQty;
+    row.amountQty = nextQty;
+    if (nextQty === prevQty) return;
+    if (state.advanced && Number(row.price) > 0) {
+      row.autoCalc = true;
+      applyRowAuto(row);
+      return;
+    }
+    const res = scaleAllowanceForQty(row, prevQty, nextQty);
     row.excl = res.excl;
     row.tax = res.tax;
     row.gross = res.gross;
@@ -347,32 +369,29 @@ export function createAllowance(ctx) {
     qtyInput.addEventListener('focus', () => {
       qtyInput.value = toInputNumber(row.qty);
     });
-    function syncAdvancedQty() {
-      if (state.advanced && Number(row.price) > 0) {
-        row.autoCalc = true;
-        applyRowAuto(row);
-      }
-    }
     qtyInput.addEventListener('input', () => {
-      row.qty = parseMoney(qtyInput.value) ?? '';
-      syncAdvancedQty();
+      const parsed = parseMoney(qtyInput.value);
+      if (parsed != null && parsed > 0) {
+        applyQuantityChange(row, parsed);
+      } else {
+        row.qty = '';
+      }
       markDirty();
       refreshTotals();
       refreshPreview();
     });
     qtyInput.addEventListener('blur', () => {
-      row.qty = normalizeQty(parseMoney(qtyInput.value));
+      applyQuantityChange(row, parseMoney(qtyInput.value));
       qtyInput.value = formatQty(row.qty);
-      syncAdvancedQty();
       markDirty();
       refreshTotals();
       refreshPreview();
     });
     function stepQty(delta) {
       const base = normalizeQty(Number(row.qty));
-      row.qty = Math.max(1, Math.round((base + delta) * 100) / 100);
+      const nextQty = Math.max(1, Math.round((base + delta) * 100) / 100);
+      applyQuantityChange(row, nextQty);
       qtyInput.value = formatQty(row.qty);
-      syncAdvancedQty();
       markDirty();
       refreshTotals();
       refreshPreview();
@@ -395,6 +414,8 @@ export function createAllowance(ctx) {
         row.tax = res.tax;
         row.gross = res.gross;
         row.autoCalc = false;
+        row.amountBasis = field;
+        row.amountQty = normalizeQty(row.qty);
         for (const f of ['gross', 'excl', 'tax']) {
           if (f !== field) inputs[f].value = formatInt(row[f]);
         }
@@ -523,6 +544,8 @@ export function createAllowance(ctx) {
         model: row.model,
         name: row.name,
         qty: row.qty,
+        amountQty: row.amountQty,
+        amountBasis: row.amountBasis,
         price: row.price,
         autoCalc: Boolean(row.autoCalc),
         excl: row.excl,

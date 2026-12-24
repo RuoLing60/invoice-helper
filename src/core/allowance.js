@@ -51,3 +51,17 @@ export function calcContractAllowance(priceValue, qtyValue, ratePercent, basis =
   const gross = Math.round(price * qty * (rate / 100));
   return calcFromGross(gross);
 }
+// 手動折讓：數量增減時，依新舊數量比例放大／縮小該列目前的金額，再依最後編輯的欄位重算
+export function scaleAllowanceForQty(row, oldQty, newQty) {
+  const prev = Number(oldQty) > 0 ? Number(oldQty) : 1;
+  const next = Number(newQty) > 0 ? Number(newQty) : 1;
+  const ratio = next / prev;
+  const excl = wholeYuan(row?.excl);
+  const tax = wholeYuan(row?.tax);
+  const gross = wholeYuan(row?.gross);
+  if (!excl && !tax && !gross) return { excl: 0, tax: 0, gross: 0 };
+  const basis = row?.amountBasis;
+  if (basis === 'excl') return calcFromExcl(Math.round(excl * ratio));
+  if (basis === 'tax') return calcFromTax(Math.round(excl * ratio), Math.round(tax * ratio));
+  return calcFromGross(Math.round(gross * ratio));
+}
