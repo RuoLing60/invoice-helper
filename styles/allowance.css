@@ -151,3 +151,4 @@ input.al-inline, select.al-inline {
 }
 input.al-inline:focus { box-shadow: 0 0 0 2px rgba(47, 107, 255, .4) inset; border-radius: 2px; background: #f2f7ff; }
 select.al-inline { appearance: none; -webkit-appearance: none; cursor: pointer; text-align-last: center; }
+.al-buyer-name { margin-left: 2px; font-weight: 700; letter-spacing: 0; white-space: nowrap; }

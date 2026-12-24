@@ -141,6 +141,16 @@ function makeRow(data = {}) {
   });
 
   modelInput.addEventListener('input', () => {
+    const upper = modelInput.value.toUpperCase();
+    if (upper !== modelInput.value) {
+      const pos = modelInput.selectionStart;
+      modelInput.value = upper;
+      try {
+        modelInput.setSelectionRange(pos, pos);
+      } catch {
+        /* 忽略不支援選取範圍的環境 */
+      }
+    }
     row.model = modelInput.value;
     row.newTouched = true;
     if (row.itemId) {
@@ -219,11 +229,11 @@ function makeRow(data = {}) {
 function applyItem(row, item) {
   row.itemId = item.id;
   row.newTouched = false;
-  row.model = item.model;
+  row.model = String(item.model || '').toUpperCase();
   row.name = item.name;
   row.qty = 1;
   row.price = convertPrice(item.price, 'incl', state.priceMode);
-  row.inputs.model.value = item.model;
+  row.inputs.model.value = row.model;
   row.inputs.name.value = item.name;
   row.inputs.qty.value = '1';
   row.inputs.price.value = formatPrice(row.price);
@@ -504,7 +514,7 @@ function saveNewItems() {
   const rows = newItemCandidates();
   if (!rows.length) return;
   for (const row of rows) {
-    const model = row.model.trim();
+    const model = row.model.trim().toUpperCase();
     const name = row.name.trim() || model;
     if (!model && !name) continue;
     let price = Number(row.price);

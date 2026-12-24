@@ -5,6 +5,21 @@ import { toast, confirmDialog } from './toast.js';
 
 const $ = (id) => document.getElementById(id);
 
+function forceUppercase(input) {
+  if (!input) return;
+  input.addEventListener('input', () => {
+    const upper = input.value.toUpperCase();
+    if (upper === input.value) return;
+    const pos = input.selectionStart;
+    input.value = upper;
+    try {
+      input.setSelectionRange(pos, pos);
+    } catch {
+      /* 忽略不支援選取範圍的輸入型態 */
+    }
+  });
+}
+
 export function openManage({ initialTab = 'hospitals', initialNew = null } = {}) {
   const app = window.__invoiceApp;
   if (!app) return;
@@ -133,7 +148,7 @@ export function openManage({ initialTab = 'hospitals', initialNew = null } = {})
           .map(
             (it) =>
               '<div class="item-row" data-item="' + it.id + '">' +
-              '<input class="item-field" data-field="model" value="' + escapeHtml(it.model) + '" placeholder="型號" aria-label="商品型號">' +
+              '<input class="item-field" data-field="model" value="' + escapeHtml(String(it.model || '').toUpperCase()) + '" placeholder="型號" aria-label="商品型號">' +
               '<input class="item-field" data-field="name" value="' + escapeHtml(it.name) + '" aria-label="品名">' +
               '<input class="item-field" data-field="price" value="' + escapeHtml(formatPrice(it.price)) + '" inputmode="decimal" aria-label="含稅價格">' +
               '<button class="del" type="button" data-act="delete-item" data-id="' + it.id + '" title="刪除品項">×</button>' +
@@ -198,6 +213,7 @@ export function openManage({ initialTab = 'hospitals', initialNew = null } = {})
       });
     });
 
+    forceUppercase($('ni-model'));
     const draftInputs = ['ni-model', 'ni-name', 'ni-price'].map((id) => $(id)).filter(Boolean);
     const hasDraft = () => draftInputs.some((input) => input.value.trim() !== '');
     draftInputs.forEach((input) => {
@@ -210,6 +226,7 @@ export function openManage({ initialTab = 'hospitals', initialNew = null } = {})
     });
 
     body.querySelectorAll('.item-field').forEach((input) => {
+      if (input.dataset.field === 'model') forceUppercase(input);
       input.addEventListener('keydown', (e) => {
         if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
         e.preventDefault();
@@ -224,7 +241,7 @@ export function openManage({ initialTab = 'hospitals', initialNew = null } = {})
         const row = input.closest('.item-row');
         const item = app.store.getItem(row.dataset.item);
         if (!item) return;
-        const model = row.querySelector('[data-field="model"]').value.trim();
+        const model = row.querySelector('[data-field="model"]').value.trim().toUpperCase();
         const name = row.querySelector('[data-field="name"]').value.trim();
         const price = parseMoney(row.querySelector('[data-field="price"]').value);
         if (!model && !name) {
@@ -295,7 +312,7 @@ export function openManage({ initialTab = 'hospitals', initialNew = null } = {})
 
   function addItem(selected, silent = false) {
     if (!selected) return;
-    const model = value('ni-model').trim();
+    const model = value('ni-model').trim().toUpperCase();
     const name = value('ni-name').trim();
     if (!model && !name) {
       if (!silent) {

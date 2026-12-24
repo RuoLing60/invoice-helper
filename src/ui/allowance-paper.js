@@ -28,10 +28,10 @@ function sellerBox() {
   );
 }
 
-function buyerBlock() {
+function buyerBlock(buyerName = '') {
   return (
     '<div class="al-buyer-block">' +
-    '<div class="al-buyer-line"><span>原進貨營業人（或買受人）名稱：</span><i></i></div>' +
+    '<div class="al-buyer-line"><span>原進貨營業人（或買受人）名稱：</span><span class="al-buyer-name">' + escapeHtml(buyerName) + '</span></div>' +
     '<div class="al-buyer-line"><span>營利事業統一編號：</span><i></i></div>' +
     '<div class="al-buyer-line"><span>聯絡地址：</span><i></i></div>' +
     '<div class="al-sign">（蓋章或簽名）</div>' +
@@ -39,7 +39,7 @@ function buyerBlock() {
   );
 }
 
-export function renderAllowancePaper({ rows = [], dateText = '', totals = { excl: 0, tax: 0 } } = {}) {
+export function renderAllowancePaper({ rows = [], dateText = '', totals = { excl: 0, tax: 0 }, buyer = '' } = {}) {
   const count = Math.max(5, rows.length);
   const body = [];
   for (let i = 0; i < count; i += 1) {
@@ -80,7 +80,7 @@ export function renderAllowancePaper({ rows = [], dateText = '', totals = { excl
     '<tr class="al-total-row"><td colspan="3"></td><td colspan="3" class="al-total-label">合　　計</td><td class="al-num">' + formatInt(totals.excl) + '</td><td class="al-num">' + formatInt(totals.tax) + '</td><td colspan="3"></td></tr>' +
     '</tbody></table></div>' +
     '<div class="al-copy-note">第一聯：交付原銷貨人作為銷項稅額之扣減憑證</div></div>' +
-    buyerBlock() +
+    buyerBlock(buyer) +
     '<div class="al-footer">本證明單所列銷貨退回、進貨退出或折讓，確屬事實，特此證明。</div>' +
     '</div>'
   );

@@ -51,7 +51,7 @@ function mapItem(row) {
   return {
     id: row.id,
     hospitalId: row.hospital_id,
-    model: row.model || '',
+    model: String(row.model || '').toUpperCase(),
     name: row.name,
     price: row.price,
     priceNote: row.price_note || '',
@@ -260,7 +260,7 @@ export class Store {
   }
 
   findItem(hospitalId, model, name) {
-    const m = str(model, 40);
+    const m = str(model, 40).toUpperCase();
     const n = str(name, 120);
     if (!n) return null;
     return mapItem(
@@ -278,7 +278,7 @@ export class Store {
     this.db.run(
       `INSERT INTO items (id, hospital_id, model, name, price, price_mode, last_qty, use_count, price_note, price_updated_at, created_at, updated_at, last_used_at)
        VALUES (?, ?, ?, ?, ?, 'incl', 1, 1, '', ?, ?, ?, ?)`,
-      [id, data.hospitalId, str(data.model, 40), str(data.name, 120), money(data.price), ts, ts, ts, ts],
+      [id, data.hospitalId, str(data.model, 40).toUpperCase(), str(data.name, 120), money(data.price), ts, ts, ts, ts],
     );
     return this.getItem(id);
   }
@@ -293,7 +293,7 @@ export class Store {
       `UPDATE items SET model = ?, name = ?, price = ?, price_mode = 'incl', last_qty = 1, use_count = use_count + 1, price_note = ?, price_updated_at = ?, updated_at = ?, last_used_at = ?
        WHERE id = ?`,
       [
-        str(data.model ?? exists.model, 40),
+        str(data.model ?? exists.model, 40).toUpperCase(),
         str(data.name ?? exists.name, 120),
         nextPrice,
         str(data.priceNote ?? exists.priceNote, 1000),

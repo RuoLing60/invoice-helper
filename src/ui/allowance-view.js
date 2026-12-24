@@ -51,7 +51,7 @@ function priceValue(raw) {
 function cleanRow(data = {}) {
   return {
     key: String(data.key || newKey()),
-    model: String(data.model ?? ''),
+    model: String(data.model ?? '').toUpperCase(),
     name: String(data.name ?? ''),
     qty: normalizeQty(data.qty),
     excl: wholeYuan(data.excl),
@@ -300,9 +300,10 @@ export function createAllowance(ctx) {
         '<div class="ci-meta">' + escapeHtml(it.name) + '</div></div>' +
         (state.advanced ? '<div class="ci-side">' + formatPrice(it.price) + '</div>' : ''),
       onPick: (it) => {
-        row.model = it.model;
+        const upperModel = String(it.model || '').toUpperCase();
+        row.model = upperModel;
         row.name = it.name;
-        modelInput.value = it.model;
+        modelInput.value = upperModel;
         nameInput.value = it.name;
         if (state.advanced) {
           row.price = priceValue(it.price);
@@ -324,6 +325,16 @@ export function createAllowance(ctx) {
     });
 
     modelInput.addEventListener('input', () => {
+      const upper = modelInput.value.toUpperCase();
+      if (upper !== modelInput.value) {
+        const pos = modelInput.selectionStart;
+        modelInput.value = upper;
+        try {
+          modelInput.setSelectionRange(pos, pos);
+        } catch {
+          /* 忽略不支援選取範圍的環境 */
+        }
+      }
       row.model = modelInput.value;
       markDirty();
       refreshPreview();
@@ -493,6 +504,7 @@ export function createAllowance(ctx) {
     paperEl.innerHTML = renderAllowancePaper({
       rows: state.rows,
       dateText: state.dateText,
+      buyer: ctx.getHospital()?.name || '',
       totals: currentTotals(),
     });
     bindPreview(paperEl);

@@ -5,6 +5,7 @@ import { createRequire } from 'node:module';
 import initSqlJs from 'sql.js';
 import { calcFromExcl, calcFromTax, calcFromGross, calcContractAllowance, sumAllowance } from '../src/core/allowance.js';
 import { openStore } from '../src/core/db.js';
+import { renderAllowancePaper } from '../src/ui/allowance-paper.js';
 
 const require = createRequire(import.meta.url);
 const wasm = fs.readFileSync(require.resolve('sql.js/dist/sql-wasm.wasm'));
@@ -68,4 +69,31 @@ test('進階合約：數量 2 會照數量累乘', () => {
 test('進階合約：未稅基礎與含稅基礎可切換', () => {
   assert.deepEqual(calcContractAllowance(105, 1, 5, 'incl'), calcFromGross(5));
   assert.deepEqual(calcContractAllowance(105, 1, 5, 'excl'), calcFromExcl(5));
+});
+test('品項型號：新存與修改一律大寫，舊的小寫資料讀取也顯示大寫', () => {
+  const store = openStore(SQL, null);
+  const h = store.createHospital({ name: '大寫醫院', code: 'UP' });
+  const item = store.saveItem({ hospitalId: h.id, model: 'asc4250-01', name: '服務費', price: 16700 });
+  assert.equal(item.model, 'ASC4250-01');
+  const updated = store.updateItem(item.id, { model: 'lower-2', name: '服務費', price: 16700 });
+  assert.equal(updated.model, 'LOWER-2');
+  // 模擬改版前已存在的小寫資料：不改資料庫結構，讀取時轉大寫、查詢仍找得到
+  store.db.run("UPDATE items SET model = 'old-lower' WHERE id = ?", [item.id]);
+  assert.equal(store.getItem(item.id).model, 'OLD-LOWER');
+  assert.equal(store.listItems(h.id)[0].model, 'OLD-LOWER');
+  assert.equal(store.findItem(h.id, 'old-lower', '服務費').id, item.id);
+  store.close();
+});
+
+test('折讓預覽：買受人名稱顯示醫院名，其他買受人欄位與賣方欄位保持空白', () => {
+  const html = renderAllowancePaper({
+    rows: [],
+    dateText: '2026年12月24日',
+    totals: { excl: 0, tax: 0 },
+    buyer: '長庚醫院',
+  });
+  assert.match(html, /原進貨營業人（或買受人）名稱：<\/span><span class="al-buyer-name">長庚醫院<\/span>/);
+  assert.match(html, /營利事業統一編號：<\/span><i><\/i>/);
+  assert.match(html, /聯絡地址：<\/span><i><\/i>/);
+  assert.doesNotMatch(html, /al-seller-value">[^<]+</);
 });
