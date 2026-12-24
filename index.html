@@ -137,7 +137,11 @@
       <div class="paper-tools">
         <button id="copy-image" class="btn small" type="button">複製圖片</button>
         <button id="download-image" class="btn small" type="button">下載圖片</button>
-        <button id="zoom-btn" class="btn small" type="button">放大</button>
+        <label class="preview-scale" for="zoom-range" title="調整預覽圖大小；二聯式、三聯式、折讓單會各自記住比例">
+          <span>預覽比例</span>
+          <input id="zoom-range" type="range" min="40" max="200" step="1" value="115" aria-label="預覽圖顯示比例">
+          <output id="zoom-value" for="zoom-range">115%</output>
+        </label>
       </div>
     </div>
     <div class="paper-scroll" id="paper-scroll">

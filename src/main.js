@@ -16,6 +16,40 @@ import pkg from '../package.json';
 
 const $ = (id) => document.getElementById(id);
 
+// 預覽縮放：每個模式各自記住比例（localStorage），沒調過時依可用寬度自動縮放
+const PREVIEW_SCALE_KEY = 'invoice-helper.preview-scales.v1';
+const PREVIEW_SCALE_MIN = 40;
+const PREVIEW_SCALE_MAX = 200;
+const PREVIEW_FIT_MAX = 1.15;
+
+function readPreviewScales() {
+  try {
+    const raw = localStorage.getItem(PREVIEW_SCALE_KEY);
+    if (!raw) return {};
+    const data = JSON.parse(raw);
+    if (!data || typeof data !== 'object') return {};
+    const scales = {};
+    for (const mode of ['2', '3', 'allowance']) {
+      const value = Number(data[mode]);
+      if (Number.isFinite(value) && value >= PREVIEW_SCALE_MIN / 100 && value <= PREVIEW_SCALE_MAX / 100) {
+        scales[mode] = value;
+      }
+    }
+    return scales;
+  } catch {
+    return {};
+  }
+}
+
+function savePreviewScale(mode, scale) {
+  state.previewScales[mode] = scale;
+  try {
+    localStorage.setItem(PREVIEW_SCALE_KEY, JSON.stringify(state.previewScales));
+  } catch {
+    /* 沒有 localStorage 時只在本次工作階段記住比例 */
+  }
+}
+
 const el = {
   toolGrid: $('tool-grid'),
   invoiceSection: $('invoice-section'),
@@ -36,7 +70,8 @@ const el = {
   summary: $('summary'),
   paper: $('paper'),
   paperScroll: $('paper-scroll'),
-  zoomBtn: $('zoom-btn'),
+  zoomRange: $('zoom-range'),
+  zoomValue: $('zoom-value'),
   copyImage: $('copy-image'),
   downloadImage: $('download-image'),
   modeCards: { 2: $('mode-2-card'), 3: $('mode-3-card'), allowance: $('mode-allowance-card') },
@@ -58,7 +93,7 @@ const state = {
   rows: [],
   hospitals: [],
   items: [],
-  zoom: false,
+  previewScales: readPreviewScales(),
   store: null,
   storage: null,
   SQL: null,
@@ -588,10 +623,14 @@ function fitPaper() {
   const paper = el.paper.firstElementChild;
   if (!paper) return;
   const width = paper.offsetWidth || (state.mode === '3' ? 806 : 809);
-  const base = Math.min(1, (el.paperScroll.clientWidth - 4) / width);
-  const scale = state.zoom ? Math.max(1.25, base) : base;
+  // 沒調過比例時依可用寬度自動縮放（最多 115%）；調過就固定用記住的比例
+  const auto = Math.min(PREVIEW_FIT_MAX, (el.paperScroll.clientWidth - 4) / width);
+  const saved = state.previewScales[state.mode];
+  const scale = Number.isFinite(saved) ? saved : auto;
   el.paper.style.zoom = String(Math.max(0.3, Math.round(scale * 1000) / 1000));
-  el.zoomBtn.textContent = state.zoom ? '縮小' : '放大';
+  const percent = Math.round(scale * 100);
+  if (el.zoomRange) el.zoomRange.value = String(Math.max(PREVIEW_SCALE_MIN, Math.min(PREVIEW_SCALE_MAX, percent)));
+  if (el.zoomValue) el.zoomValue.textContent = percent + '%';
 }
 
 function freezePaperControls(source) {
@@ -712,8 +751,11 @@ async function downloadPaperImage() {
   }
 }
 
-function toggleZoom() {
-  state.zoom = !state.zoom;
+function onPreviewScaleInput() {
+  const percent = Number(el.zoomRange.value);
+  if (!Number.isFinite(percent)) return;
+  const clamped = Math.max(PREVIEW_SCALE_MIN, Math.min(PREVIEW_SCALE_MAX, Math.round(percent)));
+  savePreviewScale(state.mode, clamped / 100);
   fitPaper();
 }
 
@@ -888,7 +930,7 @@ async function boot() {
     state.dismissed = newItemSignature();
     el.saveBar.hidden = true;
   });
-  el.zoomBtn.addEventListener('click', toggleZoom);
+  el.zoomRange.addEventListener('input', onPreviewScaleInput);
   el.copyImage.addEventListener('click', copyPaperImage);
   el.downloadImage.addEventListener('click', downloadPaperImage);
   $('btn-manage').addEventListener('click', () => openManage({ initialTab: 'hospitals' }));
